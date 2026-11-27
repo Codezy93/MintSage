@@ -7,6 +7,12 @@ and spending analysis. The dashboard calls the Python forecast service in this r
 See the [implementation roadmap](docs/roadmap.md) for the original engineering
 upgrade plan, completed cleanup, and planned personal-finance features.
 
+## V1 and v2 contributions
+
+V1 was jointly built and includes the original Next.js interface, bank linking, dashboard and Gemini spending analysis. V2 adds planning engines, authenticated agent tools, checkpointed workflows, verification, approvals, memory, onboarding, weekly briefings and run traces.
+
+Watch the [2 minute 13 second narrated walkthrough](docs/demo/mintsage.mp4), read the [demo script](docs/demo/script.md), or inspect the [synthetic evaluation results](docs/agent-evaluation.md).
+
 ## Repository layout
 
 ```text
@@ -136,8 +142,7 @@ the components in `app/src/components/ui/` include generated code.
 
 Application code computes financial figures. The agent design assigns workflow
 selection to a supervisor, numeric checking to a verifier, and approval of
-internal changes to the user. Solid arrows show implemented paths. Dotted arrows
-show planned orchestration.
+internal changes to the user. The inbox exposes the supporting evidence and run trace.
 
 ```mermaid
 flowchart LR
@@ -146,14 +151,14 @@ flowchart LR
   DB --> Dashboard
   Dashboard --> Forecast[Python forecast API]
   Dashboard --> Analysis[Analysis route] --> Gemini
-  Supervisor -.-> Specialists -.-> Tool[User-scoped forecast tool]
+  Supervisor --> Specialists --> Tool[User-scoped forecast tool]
   Tool --> Baseline[Weekly baseline]
   Forecast --> Baseline
-  Specialists -.-> Verifier -.-> Inbox -.-> Approval[User approval]
+  Specialists --> Verifier --> Inbox --> Approval[User approval]
 ```
 
 The dashboard uses the forecast API directly. The Python forecast tool is
-available for future agent runs. Read the [model card](docs/model_card.md),
+available to cash reviews in the agent workflow. Read the [model card](docs/model_card.md),
 [agent card](docs/agent_card.md), [foundation verification record](docs/foundation-verification.md)
 and [current step status](update.md).
 

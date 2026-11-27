@@ -130,13 +130,17 @@ def test_graph_retries_then_refuses_and_scopes_reads():
                 return reader(owner, view, scenario)
 
             model = ScriptedModel(1)
-            result = await graph_for(InMemorySaver(), bound, model).ainvoke(
+            result = await graph_for(
+                InMemorySaver(), bound, model, verified_owner=OWNER
+            ).ainvoke(
                 {"owner": str(OWNER), "topic": topic, "trigger": "user", "ledger": []},
                 {"configurable": {"thread_id": str(uuid4())}},
             )
             assert reads == [initial]
             assert result["draft"] and not result["errors"] and result["retries"] == 1
-        result = await graph_for(InMemorySaver(), reader, ScriptedModel(9)).ainvoke(
+        result = await graph_for(
+            InMemorySaver(), reader, ScriptedModel(9), verified_owner=OWNER
+        ).ainvoke(
             {"owner": str(OWNER), "topic": "cash", "trigger": "user", "ledger": []},
             {"configurable": {"thread_id": str(uuid4())}},
         )
@@ -149,14 +153,16 @@ def test_approval_checkpoint_survives_graph_recreation():
     async def run():
         saver = InMemorySaver()
         cfg = {"configurable": {"thread_id": str(uuid4())}}
-        first = await graph_for(saver, reader, ScriptedModel()).ainvoke(
+        first = await graph_for(
+            saver, reader, ScriptedModel(), verified_owner=OWNER
+        ).ainvoke(
             {"owner": str(OWNER), "topic": "budget", "trigger": "user", "ledger": []},
             cfg,
         )
         assert first["__interrupt__"] and not first.get("approved")
-        result = await graph_for(saver, reader, ScriptedModel()).ainvoke(
-            Command(resume=False), cfg
-        )
+        result = await graph_for(
+            saver, reader, ScriptedModel(), verified_owner=OWNER
+        ).ainvoke(Command(resume=False), cfg)
         assert result["approved"] is False
 
     asyncio.run(run())
@@ -176,7 +182,11 @@ def test_scoped_and_all_tool_routing_comparison():
             for all_tools in (False, True):
                 model = ScriptedModel()
                 state = await graph_for(
-                    InMemorySaver(), reader, model, compare_all_tools=all_tools
+                    InMemorySaver(),
+                    reader,
+                    model,
+                    verified_owner=OWNER,
+                    compare_all_tools=all_tools,
                 ).ainvoke(
                     {
                         "owner": str(OWNER),
@@ -190,3 +200,64 @@ def test_scoped_and_all_tool_routing_comparison():
             assert outcomes[0] and outcomes[0] == outcomes[1]
 
     asyncio.run(compare())
+
+
+def test_weekly_briefing_uses_observed_and_forecast_evidence():
+    def weekly(owner, view, scenario):
+        assert owner == OWNER and view == "weekly" and scenario is None
+        return PlanningEvidence.model_validate(
+            dict(
+                view=view,
+                ledger_id=uuid4(),
+                as_of="2026-11-27",
+                currency="USD",
+                sources=["fixture"],
+                assumptions=["partial history"],
+                data={
+                    "start": "2026-11-21",
+                    "end": "2026-11-27",
+                    "spending": 12.5,
+                    "complete": False,
+                    "lowest": 5,
+                    "crossing": "2026-12-01",
+                },
+            )
+        )
+
+    result = asyncio.run(
+        graph_for(
+            InMemorySaver(), weekly, ScriptedModel(), verified_owner=OWNER
+        ).ainvoke(
+            {"owner": str(OWNER), "topic": "weekly", "trigger": "weekly", "ledger": []},
+            {"configurable": {"thread_id": str(uuid4())}},
+        )
+    )
+    assert not result["errors"] and not result["action"]
+    assert [c["label"] for c in result["draft"]] == ["Observed", "Forecast", "Forecast"]
+    assert "partial history" in result["draft"][0]["text"]
+    assert "2026-12-01" in result["draft"][2]["text"]
+
+
+def test_tool_rejects_checkpoint_owner_mismatch_before_read():
+    import pytest
+
+    reads = []
+    graph = graph_for(
+        InMemorySaver(),
+        lambda *args: reads.append(args),
+        ScriptedModel(),
+        verified_owner=OWNER,
+    )
+    with pytest.raises(PermissionError):
+        asyncio.run(
+            graph.ainvoke(
+                {
+                    "owner": str(uuid4()),
+                    "topic": "cash",
+                    "trigger": "user",
+                    "ledger": [],
+                },
+                {"configurable": {"thread_id": str(uuid4())}},
+            )
+        )
+    assert not reads

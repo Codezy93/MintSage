@@ -20,6 +20,7 @@ View = Literal[
     "scenario",
     "flags",
     "history",
+    "weekly",
     "forecast_history",
 ]
 
@@ -75,6 +76,15 @@ class Goal(BaseModel):
     onTime: bool | None
 
 
+class Weekly(BaseModel):
+    start: CalendarDate
+    end: CalendarDate
+    spending: float
+    complete: bool
+    lowest: float | None
+    crossing: CalendarDate | None
+
+
 class SpendingChange(BaseModel):
     category: str
     previous: float
@@ -112,6 +122,7 @@ class PlanningEvidence(BaseModel):
         | list[SpendingChange]
         | list[Flag]
         | list[Ambiguous]
+        | Weekly
         | History
     )
 
@@ -125,6 +136,7 @@ class PlanningEvidence(BaseModel):
             "goals": TypeAdapter(list[Goal]),
             "spending": TypeAdapter(list[SpendingChange]),
             "flags": TypeAdapter(list[Flag]),
+            "weekly": TypeAdapter(Weekly),
             "history": TypeAdapter(list[Ambiguous]),
             "forecast_history": TypeAdapter(History),
         }
@@ -170,7 +182,14 @@ def planning_tools(
     @tool
     def inspect_finances(
         view: Literal[
-            "runway", "recurring", "budgets", "goals", "spending", "flags", "history"
+            "runway",
+            "recurring",
+            "budgets",
+            "goals",
+            "spending",
+            "flags",
+            "history",
+            "weekly",
         ],
     ) -> PlanningEvidence:
         """Read the verified user's calculated finance evidence for one topic."""

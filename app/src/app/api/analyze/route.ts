@@ -38,8 +38,9 @@ function buildPrompt(eda: ReturnType<typeof runEDA>, question: string): string {
     (a, b) => Math.abs(b.sum) - Math.abs(a.sum),
   )
   for (const c of sortedCats.slice(0, 5)) {
+    const category = /^[a-z_]{1,64}$/i.test(c.category) ? c.category : 'Uncategorized'
     lines.push(
-      `- ${c.category}: sum=${c.sum}, count=${c.count}, max=${c.max}`,
+      `- ${category}: sum=${c.sum}, count=${c.count}, max=${c.max}`,
     )
   }
   lines.push('')

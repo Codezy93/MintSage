@@ -457,37 +457,39 @@ Steps 24–30 have local workflow and PostgreSQL integration coverage. Step 28 s
 
 ### Step 31 — Onboarding and weekly-briefing agents
 
-- [ ] Onboarding agent collects paydays, cash floor, recurring bills, budgets, and goals
+- [x] Onboarding agent collects paydays, cash floor, recurring bills, budgets, and goals
   conversationally; every value requires explicit confirmation. Keep forms as a fallback.
-- [ ] Weekly-briefing agent summarizes the week and upcoming risks using read-only tools,
+- [x] Weekly-briefing agent summarizes the week and upcoming risks using read-only tools,
   passing through the verifier like every other output.
 
 ### Step 32 — Agent security
 
-- [ ] Treat merchant names and transaction descriptions as untrusted data; separate them
+- [x] Treat merchant names and transaction descriptions as untrusted data; separate them
   from instructions in prompts.
-- [ ] Build an adversarial test set of instruction-like merchant strings and measure
+- [x] Build an adversarial test set of instruction-like merchant strings and measure
   injection success rate.
-- [ ] Enforce authorization inside tools, not only at API routes.
-- [ ] Send Gemini only the fields each agent needs; document them in the agent card.
-- [ ] Authenticate service-to-service calls between Next.js and the agent service.
+- [x] Enforce authorization inside tools, not only at API routes.
+- [x] Send Gemini only the fields each agent needs; document them in the agent card.
+- [x] Authenticate service-to-service calls between Next.js and the agent service.
 
 ### Step 33 — Agent evaluation suite and KPIs
 
-- [ ] Build seeded synthetic personas with known ground truth (paydays, subscriptions,
+- [x] Build seeded synthetic personas with known ground truth (paydays, subscriptions,
   price changes, anomalies, ambiguous transfers, cash-floor crossings).
-- [ ] Create a scripted scenario suite of user questions and events with expected
+- [x] Create a scripted scenario suite of user questions and events with expected
   tool calls and expected figures computed by the engines.
-- [ ] Report the technical and business KPIs listed below, with the number of scenarios
+- [x] Report the technical and business KPIs listed below, with the number of scenarios
   and the model and version used.
-- [ ] Label all business metrics as simulated; make no real-user claims.
+- [x] Label all business metrics as simulated; make no real-user claims.
 
 ### Step 34 — Trace viewer and demo packaging
 
-- [ ] Show per-run traces in the UI: agents invoked, tools called, verifier result, approvals.
-- [ ] Add tracing with LangSmith or Langfuse (choose during implementation).
-- [ ] Prepare the demo script, a 2–3 minute video, and a README section stating v1
+- [x] Show per-run traces in the UI: agents invoked, tools called, verifier result, approvals.
+- [x] Add tracing with LangSmith or Langfuse (choose during implementation).
+- [x] Prepare the demo script, a 2–3 minute video, and a README section stating v1
   (jointly built) versus v2 (agent system) contributions.
+
+Local results, limitations and reproduction commands are in the [evaluation report](docs/agent-evaluation.md). The [narrated demo](docs/demo/mintsage.mp4) uses synthetic records. External LangSmith delivery and live Gemini behavior remain unverified.
 
 ## KPIs
 

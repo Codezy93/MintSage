@@ -93,3 +93,44 @@ it('accepts only authenticated read-only tool calls with a trusted owner header'
   expect(services.planningData).toHaveBeenCalledWith(owner, undefined)
   expect((await res.json()).data).toHaveProperty('beforePayday', null)
 })
+
+it('summarizes seven UTC dates using posted USD spending net of refunds', async () => {
+  vi.stubEnv('AGENT_SERVICE_SECRET', 'fixture')
+  const tx = (
+    id: string,
+    date: string,
+    amount: number,
+    kind = 'purchase',
+    currency = 'USD',
+    pending = false
+  ) => ({ id, date, amount, kind, currency, pending })
+  const transactions = [
+    tx('first', '2026-01-26', 20),
+    tx('refund', ctx.today, -5, 'refund'),
+    tx('old', '2026-01-25', 40),
+    tx('transfer', ctx.today, 100, 'transfer'),
+    tx('foreign', ctx.today, 90, 'purchase', 'CAD'),
+    tx('pending', ctx.today, 50, 'purchase', 'USD', true),
+  ]
+  services.planningData.mockResolvedValue({
+    ctx: { ...ctx, transactions },
+    report: calculate(plan, ctx),
+    plan,
+  })
+  const response = await internal(
+    request(
+      { view: 'weekly' },
+      { Authorization: 'Bearer fixture', 'X-MintSage-User': owner }
+    )
+  )
+  expect(await response.json()).toMatchObject({
+    data: {
+      start: '2026-01-26',
+      end: ctx.today,
+      spending: 15,
+      complete: false,
+      lowest: null,
+    },
+    sources: ['first', 'refund'],
+  })
+})

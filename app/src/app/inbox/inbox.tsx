@@ -1,4 +1,5 @@
 'use client'
+import { RunTrace, type Trace } from './run-trace'
 import { useState, useEffect, type FormEvent } from 'react'
 type Run = {
   id: string
@@ -6,7 +7,9 @@ type Run = {
   status: string
   trigger: string
   created_at: string
+  decisions?: string[]
   result: {
+    trace?: Trace
     claims?: { label: string; text: string; evidence: string }[]
     message?: string
     fact_source?: string
@@ -30,6 +33,7 @@ const button =
   'rounded border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50'
 const topics = {
   cash: 'Cash outlook',
+  weekly: 'Weekly briefing',
   recurring: 'Recurring charges',
   anomaly: 'Unusual spending',
   reconciliation: 'Unclassified transactions',
@@ -159,6 +163,13 @@ export function Inbox() {
                 </p>
               ))}
               {r.result.message && <p>{r.result.message}</p>}
+              {r.result.trace && (
+                <RunTrace
+                  trace={r.result.trace}
+                  decisions={r.decisions}
+                  status={r.status}
+                />
+              )}
               {r.result.sources?.length ? (
                 <details>
                   <summary>Supporting records and assumptions</summary>

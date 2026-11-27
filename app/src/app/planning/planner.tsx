@@ -1,4 +1,5 @@
 'use client'
+import {Onboarding} from './onboarding'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { dayAdd } from '@/lib/planning/calendar'
@@ -556,6 +557,7 @@ export function Planner() {
   return (
     <>
       {message}
+      <Onboarding plan={p} accounts={[...view.context.accounts,...p.accounts]} save={save} busy={busy}/>
       <p className="text-sm">
         USD projections as of {r.asOf} · Last transaction update{' '}
         {view.context.observedAt ?? 'unknown'}

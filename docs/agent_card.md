@@ -24,3 +24,18 @@ confirms that a caller-supplied identity cannot change the user passed to storag
 the implemented tool path. Routing accuracy, numeric faithfulness of generated
 prose, and multi-agent task success remain unmeasured. The manual live workflow
 uses a selected Gemini model on synthetic inputs and incurs provider cost.
+
+## Agent workflow data boundaries
+
+The service binds its verified user to the graph. Each tool read checks that identity against the checkpoint and checks the specialist's permission. The finance endpoint authenticates the service and scopes the query to the trusted owner. Merchant names and descriptions stay in the finance engine. Writers receive evidence UUIDs, allowed claim text and rejected drafts for correction.
+
+| Review | Fields permitted in candidate claims |
+| --- | --- |
+| Cash outlook and forecast | Projected low balance, floor-crossing date, dated forecast amount |
+| Recurring charges | Monthly equivalent and matched price change |
+| Anomaly and reconciliation | Signal type, posted amount and date |
+| Scenario | Hypothetical projected low balance and floor-crossing date |
+| Budget | Normalized category and reference spending amount |
+| Weekly briefing and guided onboarding | Deterministic flows with no Gemini prompt |
+
+The inbox trace shows participating agents, completed reads, rejected drafts, verifier outcome and recorded decisions. With server-side `MINTSAGE_LANGSMITH_EXPORT=1` and `LANGSMITH_API_KEY`, operational summaries go to the MintSage LangSmith project. The default is local tracing. Exported fields are the opaque run ID, times, topic, trigger, step names, status and counts.

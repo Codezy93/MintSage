@@ -1,5 +1,6 @@
 import { timingSafeEqual, createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { dayAdd } from '@/lib/planning/calendar'
 import { buildLast60Days } from '@/lib/transactions/aggregation'
 import { countsAsSpending } from '@/types/transactions'
 import {
@@ -21,6 +22,7 @@ const input = z
       'spending',
       'flags',
       'history',
+      'weekly',
       'forecast_history',
     ]),
     scenario: scenarioSchema.optional(),
@@ -72,6 +74,41 @@ export async function POST(req: Request) {
         assumptions,
         data,
       })
+    if (body.data.view === 'weekly') {
+      const start = dayAdd(ctx.today, -6)
+      const posted = rows.filter((t) => countsAsSpending(t) && t.date >= start)
+      const next = r.calendar.slice(0, 7)
+      const balances = next.flatMap((day) =>
+        day.balance === null ? [] : [day.balance]
+      )
+      return evidence(
+        {
+          start,
+          end: ctx.today,
+          spending:
+            posted.reduce((sum, t) => sum + Math.round(t.amount * 100), 0) /
+            100,
+          complete: r.historyReady,
+          lowest: balances.length === 7 ? Math.min(...balances) : null,
+          crossing:
+            next.find((day) => day.balance !== null && day.balance < r.floor)
+              ?.date ?? null,
+        },
+        [
+          ...new Set([
+            ...posted.map((t) => t.id),
+            ...r.holdings.valuations.map((a) => a.id),
+            ...plan.schedules.map((s) => s.id),
+            ...plan.debts.map((d) => d.id),
+            ...plan.goals.map((g) => g.id),
+          ]),
+        ],
+        [
+          'Trailing seven UTC dates of posted USD purchases less refunds. Next seven days use the planning calendar and confirmed commitments.',
+          ...r.warnings,
+        ]
+      )
+    }
     if (body.data.view === 'forecast_history') {
       if (!r.historyReady)
         return Response.json({ error: 'History incomplete' }, { status: 422 })

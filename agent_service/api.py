@@ -51,7 +51,9 @@ async def inbox(request: Request, offset: Annotated[int, Field(ge=0)] = 0):
     async with database() as conn:
         runs = await (
             await conn.execute(
-                """select id,trigger,topic,status,result,created_at from runs
+                """select id,trigger,topic,status,result,created_at,
+              coalesce((select jsonb_agg(a.action order by a.id) from action_log a
+              where a.owner_id=runs.owner_id and a.run_id=runs.id),'[]') as decisions from runs
             where owner_id=%s and (status<>'done' or trigger='user') order by created_at desc,id desc limit 51 offset %s""",
                 (owner, offset),
             )

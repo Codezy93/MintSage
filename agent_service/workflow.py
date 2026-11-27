@@ -14,6 +14,7 @@ from agent_service.planning_tools import PlanningScenario, planning_tools
 from forecasting.contract import History
 
 ROLES = {
+    "weekly": ("weekly",),
     "cash": ("runway", "forecast"),
     "recurring": ("recurring",),
     "anomaly": ("flags",),
@@ -21,7 +22,9 @@ ROLES = {
     "reconciliation": ("history",),
     "budget": ("spending", "budgets"),
 }
-Topic = Literal["cash", "recurring", "anomaly", "scenario", "reconciliation", "budget"]
+Topic = Literal[
+    "cash", "recurring", "anomaly", "scenario", "reconciliation", "budget", "weekly"
+]
 
 
 class RunState(TypedDict, total=False):
@@ -85,6 +88,27 @@ def catalog(ledger):
                     label,
                     f"The first projected cash-floor crossing is {data['crossing']}.",
                 )
+        elif view == "weekly":
+            coverage = "" if data["complete"] else " (partial history)"
+            add(
+                "Observed",
+                f"Posted net spending from {data['start']} through {data['end']} was {money(data['spending'])}{coverage}.",
+            )
+            if data["lowest"] is None:
+                add(
+                    "Forecast",
+                    "Available cash data is insufficient to project next week’s balance.",
+                )
+            else:
+                add(
+                    "Forecast",
+                    f"The lowest projected balance in the next seven days is {money(data['lowest'])}.",
+                )
+            if data["crossing"]:
+                add(
+                    "Forecast",
+                    f"The projected balance falls below your floor on {data['crossing']}.",
+                )
         elif view == "forecast" and data:
             add(
                 "Forecast",
@@ -96,6 +120,11 @@ def catalog(ledger):
                     "Forecast",
                     f"A confirmed subscription averages {money(item['monthly'])} per month.",
                 )
+                if item["change"] is not None and item["change"] != 0:
+                    add(
+                        "Observed",
+                        f"The latest matched subscription charge changed by {money(item['change'])}.",
+                    )
         elif view == "flags":
             for item in data:
                 add(
@@ -155,7 +184,7 @@ def gemini_model():
     )
 
 
-def graph_for(saver, reader, model, *, compare_all_tools=False):
+def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=False):
     """The caller binds reader and owner; no specialist sees a write capability."""
 
     def specialist():
@@ -180,6 +209,8 @@ def graph_for(saver, reader, model, *, compare_all_tools=False):
 
         async def observe(state):
             owner = UUID(state["owner"])
+            if owner != verified_owner:
+                raise PermissionError("Tool identity differs from authenticated owner")
             view = state["tool"]
             if not compare_all_tools and view not in ROLES[state["topic"]]:
                 raise ValueError("Read outside specialist scope")
@@ -229,6 +260,12 @@ def graph_for(saver, reader, model, *, compare_all_tools=False):
 
     async def writer(state):
         options = catalog(state["ledger"])
+        if state["topic"] == "weekly":
+            return {
+                "draft": [
+                    {k: c[k] for k in ("label", "text", "evidence")} for c in options
+                ]
+            }
         if not options:
             return {"draft": [], "errors": []}
         permitted = [

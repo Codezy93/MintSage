@@ -2,13 +2,17 @@
 
 import asyncio
 import hashlib
+import logging
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from uuid import UUID
 
 import httpx
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.store.postgres.aio import AsyncPostgresStore
 from langgraph.types import Command
+from langsmith import Client, tracing_context
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -38,7 +42,7 @@ async def setup():
 
 async def weekly(conn):
     await conn.execute("""insert into runs(owner_id,event_key,trigger,topic)
-        select owner,'week:'||to_char(now() at time zone 'UTC','IYYY-IW'),'weekly','cash' from
+        select owner,'week:'||to_char(now() at time zone 'UTC','IYYY-IW'),'weekly','weekly' from
         (select owner_id as owner from public.finance_plans union select id from public.plaid_tokens) u
         on conflict do nothing""")
 
@@ -115,6 +119,16 @@ async def complete(conn, store, job, state, paused):
     ledger = state.get("ledger", [])
     used = {c["evidence"] for c in claims}
     result = {
+        "trace": {
+            "agents": ["supervisor", job["topic"], "writer", "verifier"],
+            "tools": [e["view"] for e in ledger],
+            "verifier": "refused"
+            if state.get("errors")
+            else "verified"
+            if claims
+            else "no evidence",
+            "rejections": state.get("retries", 0),
+        },
         "claims": claims,
         "sources": [
             {
@@ -143,7 +157,9 @@ async def complete(conn, store, job, state, paused):
             else "The figures could not be verified."
         )
     if job["topic"] == "reconciliation" and claims:
-        history: list[dict] = next((e["data"] for e in ledger if e["view"] == "history"), [])
+        history: list[dict] = next(
+            (e["data"] for e in ledger if e["view"] == "history"), []
+        )
         if len(history) == 1:
             result["fact_source"] = hashlib.sha256(
                 history[0]["id"].encode()
@@ -174,7 +190,9 @@ async def complete(conn, store, job, state, paused):
         if previous:
             status = "done"
     if job["topic"] == "anomaly" and claims:
-        flags: list[dict] = next((e["data"] for e in ledger if e["view"] == "flags"), [])
+        flags: list[dict] = next(
+            (e["data"] for e in ledger if e["view"] == "flags"), []
+        )
         if len(flags) == 1 and flags[0]["kind"] == "duplicate":
             group = flags[0]["group"]
             result["group"] = group
@@ -198,9 +216,27 @@ async def complete(conn, store, job, state, paused):
         (Jsonb(result), status, rid, owner),
     )
 
+    if os.environ.get("MINTSAGE_LANGSMITH_EXPORT") == "1":
+        # Export operational labels only. Full graph state contains private evidence.
+        now = datetime.now(timezone.utc)
+        try:
+            await asyncio.to_thread(
+                Client(timeout_ms=2500).create_run,
+                name="MintSage review",
+                run_type="chain",
+                project_name="MintSage",
+                inputs={"trigger": job["trigger"], "topic": job["topic"]},
+                outputs={**result["trace"], "status": status},
+                extra={"metadata": {"run_id": str(rid)}},
+                start_time=job.get("created_at", now),
+                end_time=now,
+            )
+        except Exception:
+            logging.getLogger(__name__).warning("Could not export workflow trace")
+
 
 async def process(conn, saver, job, reader, model):
-    graph = graph_for(saver, reader, model)
+    graph = graph_for(saver, reader, model, verified_owner=UUID(str(job["owner_id"])))
     config = {
         "configurable": {"thread_id": f"{job['owner_id']}:{job['id']}"},
         "recursion_limit": 28,
@@ -218,7 +254,8 @@ async def process(conn, saver, job, reader, model):
     elif checkpoint.interrupts and job["status"] in ("approved", "declined"):
         arg = Command(resume=job["status"] == "approved")
     if arg is not None or (checkpoint.next and not checkpoint.interrupts):
-        await graph.ainvoke(arg, config, durability="sync")
+        with tracing_context(enabled=False):
+            await graph.ainvoke(arg, config, durability="sync")
     checkpoint = await graph.aget_state(config)
     await owner_lock(conn, job["owner_id"])
     await complete(
