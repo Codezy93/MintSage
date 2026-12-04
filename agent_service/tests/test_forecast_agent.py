@@ -1,5 +1,4 @@
 """Evaluate the available tool boundary using synthetic users and AI tool calls."""
-import os
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -24,13 +23,8 @@ def test_model_forecast(user):
                        user_dates=[str(date(2025, 1, 1) + timedelta(days=i)) for i in range(60)]), [str(owner)]
 
     bound = forecast_tool(user, history)
-    if os.environ.get("MINTSAGE_LIVE_EVAL") == "1":
-        from langchain_google_genai import ChatGoogleGenerativeAI
-        model = ChatGoogleGenerativeAI(model=os.environ["GEMINI_MODEL"], temperature=0)
-        runner = model.bind_tools([bound], tool_choice=bound.name)
-    else:
-        response = AIMessage(content="", tool_calls=[{"name": bound.name, "args": {}, "id": "fixture"}])
-        runner = FakeMessagesListChatModel(responses=[response])
+    response = AIMessage(content="", tool_calls=[{"name": bound.name, "args": {}, "id": "fixture"}])
+    runner = FakeMessagesListChatModel(responses=[response])
     answer = runner.invoke("Call the spending forecast tool for my next 30 days.")
     call, = answer.tool_calls
     assert call["name"] == bound.name

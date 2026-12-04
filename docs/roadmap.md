@@ -30,7 +30,7 @@ The original step numbers are retained so earlier discussions remain traceable.
 
 Status: complete in the working tree; not committed by this task.
 
-- [x] Group offline Python scripts, models, and sample data in `experiments/forecasting/`.
+- [x] Retire the offline `experiments/forecasting/` scripts; `forecasting/evaluation.py` now compares all models.
 - [x] Move SQL definitions to `database/schema/`.
 - [x] Remove the broken standalone `/chat` page and confirmed unused components/helpers.
 - [x] Standardize active dashboard filenames and share one transaction type.
@@ -56,7 +56,7 @@ Live integrations were not verified.
 
 - [ ] Require verified sessions on all API routes; derive identity from the session.
 - [ ] Remove `NEXT_PUBLIC_` from private secrets and enforce server-only imports.
-- [ ] Add `.env.example` with placeholders and document each variable's purpose.
+- [x] Document every optional Compose variable and its default in the README (no `.env.example` needed).
 - [ ] Verify unauthorized requests do not invoke paid downstream services.
 
 ### Step 3 — Repair session handling
@@ -105,7 +105,7 @@ Most original step 5 work was completed in step 0; do not repeat completed delet
   dates, currency, data sufficiency, and error responses.
 - [ ] Start with reproducible baselines; connect Next.js to the in-repository service.
 - [ ] Handle timeouts and unavailable forecasts explicitly.
-- [ ] Keep the historical experiments distinguishable from the serving implementation.
+- [x] Remove the historical experiments so only the serving and evaluation code remain.
 
 ### Step 9 — Validate inputs and add focused tests
 

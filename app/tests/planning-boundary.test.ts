@@ -11,10 +11,10 @@ const services = vi.hoisted(() => ({
   recordBaseline: vi.fn(),
   records: vi.fn(),
 }))
-vi.mock('@/lib/supabase/verified-user', () => services)
+vi.mock('@/lib/local/session', () => services)
 vi.mock('@/lib/planning/store', () => services)
 vi.mock('@/lib/planning/investigator', () => ({ investigate: vi.fn() }))
-vi.mock('@/lib/supabase/private', () => ({ privateClient: vi.fn() }))
+vi.mock('@/lib/local/database', () => ({ database: vi.fn() }))
 const owner = '00000000-0000-4000-8000-000000000001'
 const plan = planSchema.parse({})
 const ctx = {
@@ -75,6 +75,7 @@ it('binds writes to the session, rejects stale revisions and keeps simulations r
   expect(services.savePlan).toHaveBeenCalledTimes(1)
 })
 it('accepts only authenticated read-only tool calls with a trusted owner header', async () => {
+  vi.stubEnv('MINTSAGE_OWNER',owner)
   vi.stubEnv('AGENT_SERVICE_SECRET', 'fixture')
   const headers = { Authorization: 'Bearer fixture', 'X-MintSage-User': owner }
   expect((await internal(request({ view: 'runway' }))).status).toBe(401)
@@ -95,6 +96,7 @@ it('accepts only authenticated read-only tool calls with a trusted owner header'
 })
 
 it('summarizes seven UTC dates using posted USD spending net of refunds', async () => {
+  vi.stubEnv('MINTSAGE_OWNER',owner)
   vi.stubEnv('AGENT_SERVICE_SECRET', 'fixture')
   const tx = (
     id: string,

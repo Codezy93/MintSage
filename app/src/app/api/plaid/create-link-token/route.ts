@@ -5,8 +5,8 @@ import {
     LinkTokenCreateResponse,
     Products,
 } from 'plaid';
-import { plaidClient } from '@/lib/plaid/config';
-import { createClient } from '@/lib/supabase/server';
+import { getPlaidClient } from '@/lib/plaid/config';
+import { verifiedUser } from '@/lib/local/session';
 
 function parseProducts(): Products[] {
     const fromEnv = process.env.PLAID_PRODUCTS;
@@ -22,12 +22,12 @@ function parseProducts(): Products[] {
 
 export async function POST() {
     try {
-        const supabase = await createClient();
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error || !user) {
+        const user = await verifiedUser();
+        if (!user) {
             return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
         }
 
+        const plaidClient = await getPlaidClient()
         const plaidResponse: LinkTokenCreateResponse = await plaidClient
             .linkTokenCreate({
                 client_name: 'MintSage',
@@ -36,8 +36,6 @@ export async function POST() {
                 country_codes: [CountryCode.Us],
                 products: parseProducts(),
                 transactions: { days_requested: 365 },
-                webhook: process.env.PLAID_WEBHOOK_URL || undefined,
-                redirect_uri: process.env.PLAID_REDIRECT_URI || undefined,
             })
             .then((res) => res.data);
 

@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   if (
     !secret ||
     !owner.success ||
+    owner.data !== process.env.MINTSAGE_OWNER ||
     !timingSafeEqual(
       digest(req.headers.get('Authorization') ?? ''),
       digest('Bearer ' + secret)
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
     const {
       report: r,
       ctx,
+      subscriptions,
       plan,
     } = await planningData(
       owner.data,
@@ -179,6 +181,8 @@ export async function POST(req: Request) {
       opening: r.opening,
       lowest: r.lowest,
       crossing: r.crossing,
+      crossingAhead: r.crossingAhead,
+      lowestAhead: Number.isFinite(r.lowestAhead) ? r.lowestAhead : null,
       noIncomeCrossing: r.noIncomeCrossing,
       floor: r.floor,
       allowance: r.allowance,
@@ -187,12 +191,11 @@ export async function POST(req: Request) {
     }
     const views = {
       runway,
-      recurring: r.commitments.map(({ id, monthly, last, change }) => ({
-        id,
-        monthly,
-        last,
-        change,
-      })),
+      recurring: [
+        ...r.commitments.map(({ id, monthly, last, change }) => ({ id, monthly, last, change })),
+        // Subscriptions detected from bank activity, not yet confirmed in the plan.
+        ...(subscriptions ?? []).map((d) => ({ id: d.id, monthly: d.monthly, last: d.amount, change: null })),
+      ],
       budgets,
       goals: r.goals.map(({ id, progress, completion, onTime }) => ({
         id,
@@ -220,7 +223,7 @@ export async function POST(req: Request) {
       runway: cashSources,
       scenario: cashSources,
       goals: plan.goals.map((g) => g.id),
-      recurring: r.commitments.map((c) => c.id),
+      recurring: [...r.commitments.map((c) => c.id), ...(subscriptions ?? []).flatMap((d) => d.sources)],
       budgets: plan.budgets.map((b) => b.id),
       spending: spending.flatMap((g) => g.sources),
     }

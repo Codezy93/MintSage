@@ -23,7 +23,7 @@ ROLES = {
     "budget": ("spending", "budgets"),
 }
 Topic = Literal[
-    "cash", "recurring", "anomaly", "scenario", "reconciliation", "budget", "weekly"
+    "cash", "recurring", "anomaly", "scenario", "reconciliation", "budget", "weekly", "rescue"
 ]
 
 
@@ -171,19 +171,6 @@ def verify(draft, options):
     ]
 
 
-def gemini_model():
-    import os
-
-    from langchain_google_genai import ChatGoogleGenerativeAI
-
-    return ChatGoogleGenerativeAI(
-        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
-        api_key=os.environ["GEMINI_API_KEY"],
-        timeout=20,
-        max_retries=0,
-    )
-
-
 def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=False):
     """The caller binds reader and owner; no specialist sees a write capability."""
 
@@ -202,9 +189,13 @@ def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=F
                 return {"tool": allowed[0]}
             if not remaining:
                 return {"tool": "finish"}
-            choice = await model.with_structured_output(Choice).ainvoke(
-                f"Finance review: {role}. Completed reads: {sorted(used)}. Choose one additional read from {remaining} or finish."
-            )
+            try:
+                choice = await model.with_structured_output(Choice).ainvoke(
+                    f"Finance review: {role}. Completed reads: {sorted(used)}. Choose one additional read from {remaining} or finish."
+                )
+            except Exception:
+                # A model that can't produce a valid choice ends the reads; the first read already ran.
+                return {"tool": "finish"}
             return {"tool": choice.tool if choice.tool in remaining else "finish"}
 
         async def observe(state):
@@ -247,7 +238,7 @@ def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=F
             return {"ledger": [*state.get("ledger", []), entry]}
 
         sub = StateGraph(RunState)
-        sub.add_node("reason", reason, timeout=30)
+        sub.add_node("reason", reason, timeout=190)
         sub.add_node("observe", observe, timeout=30)
         sub.add_edge(START, "reason")
         sub.add_conditional_edges(
@@ -272,7 +263,12 @@ def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=F
             {k: c[k] for k in ("label", "text", "evidence")} for c in options[:100]
         ]
         prompt = f"Select the most relevant supported statements for {state['topic']}. Copy their labels, text and evidence IDs exactly. Options: {permitted}. Prior rejected claims: {state.get('errors', [])}"
-        response = await model.with_structured_output(Draft).ainvoke(prompt)
+        try:
+            response = await model.with_structured_output(Draft).ainvoke(prompt)
+        except Exception:
+            # The model couldn't return a valid draft (malformed JSON, timeout, rate limit).
+            # Fall back to the first templated statements: they are verified by construction.
+            return {"draft": permitted[:4], "messages": ["The model's draft was invalid, so MintSage chose the statements."]}
         return {"draft": [c.model_dump() for c in response.claims]}
 
     async def verifier(state):
@@ -315,7 +311,7 @@ def graph_for(saver, reader, model, *, verified_owner: UUID, compare_all_tools=F
     g.add_node("specialist", specialist())
     g.add_edge("supervisor", "specialist")
     g.add_edge("specialist", "writer")
-    g.add_node("writer", writer, timeout=30)
+    g.add_node("writer", writer, timeout=190)
     g.add_node("verifier", verifier, timeout=5)
     g.add_node("approval", approval)
     g.add_edge("writer", "verifier")

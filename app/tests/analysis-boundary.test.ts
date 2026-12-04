@@ -1,24 +1,26 @@
 import { expect, it, vi } from 'vitest'
 
 const generate = vi.hoisted(() => vi.fn())
-vi.mock('@google/genai', () => ({ GoogleGenAI: class { models = { generateContent: generate } } }))
-vi.mock('@/lib/supabase/verified-user', () => ({ verifiedUser: async () => ({ id: 'alice' }) }))
+vi.mock('@/lib/local/service', () => ({generate}))
+vi.mock('@/lib/local/session', () => ({ verifiedUser: async () => ({ id: 'alice' }) }))
 
-it('calls Gemini with summaries and returns its answer with calculated figures', async () => {
+it('calls the selected model with summaries and returns its answer with calculated figures', async () => {
   vi.stubEnv('GEMINI_API_KEY', 'fixture')
   try {
     const { POST } = await import('@/app/api/analyze/route')
-    generate.mockResolvedValue({ text: 'Fixture analysis' })
+    generate.mockResolvedValue('Fixture analysis')
     const row = { id: 'private-id', accountId: 'private-account', vendor: 'private-vendor', merchantId: null,
-      amount: 17, date: '2026-01-01', kind: 'purchase', currency: 'USD', category: 'food',
+      amount: 17, date: new Date().toISOString().slice(0, 10), kind: 'purchase', currency: 'USD', category: 'food',
       detailedCategory: null, pending: false, pendingId: null, needsReview: false }
     const res = await POST(new Request('http://localhost', { method: 'POST',
-      body: JSON.stringify({ transactions: [row], question: 'Summarize spending', forecast: [] }) }))
+      body: JSON.stringify({ transactions: [row], question: 'What did I buy at private-vendor?', forecast: [] }) }))
     expect(res.status).toBe(200)
     const result = await res.json()
     expect(result.answer).toBe('Fixture analysis')
+    expect(generate.mock.calls[0][0]).toMatch(/private-vendor \| food \| 17\.00/)
     expect(result.eda.totals.totalExpense).toBe(17)
-    expect(generate.mock.calls[0][0].contents).not.toMatch(/private-/)
+    // The model may see merchant names, dates and amounts, but never transaction or account IDs.
+    expect(generate.mock.calls[0][0]).not.toMatch(/private-id|private-account/)
   } finally {
     vi.unstubAllEnvs()
   }

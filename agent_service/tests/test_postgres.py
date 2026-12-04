@@ -213,6 +213,103 @@ def test_jobs_approval_policy_memory_and_recovery(workflow_db):
     asyncio.run(exercise())
 
 
+def test_pending_approval_resumes_and_applies(workflow_db):
+    owner = uuid4()
+    req = Request({"type": "http", "state": {"user_id": str(owner)}})
+
+    async def pause():
+        async with database() as db, database() as checkpoints:
+            await db.execute("insert into auth.users values(%s)", (owner,))
+            await db.execute(
+                "insert into public.plaid_tokens(id,token,transactions) values(%s,'private-source-token',%s)",
+                (owner, Jsonb({"fixture": {"amount": 23}})),
+            )
+            await change(req, Start(action="start", id=uuid4(), topic="budget"))
+            job = await (
+                await db.execute("select * from runs where owner_id=%s", (owner,))
+            ).fetchone()
+            async with db.transaction():
+                await process(
+                    db, AsyncPostgresSaver(checkpoints), job, reader, ScriptedModel()
+                )
+            assert (await (await db.execute("select status from runs")).fetchone())[
+                "status"
+            ] == "awaiting"
+            return job["id"]
+
+    run = asyncio.run(pause())
+
+    async def resume():
+        await change(req, Decide(action="approve", id=run))
+        async with database() as db, database() as checkpoints, db.transaction():
+            job = await (
+                await db.execute("select * from runs where id=%s", (run,))
+            ).fetchone()
+            await process(
+                db, AsyncPostgresSaver(checkpoints), job, reader, ScriptedModel()
+            )
+            plan = await (
+                await db.execute(
+                    "select settings from public.finance_plans where owner_id=%s",
+                    (owner,),
+                )
+            ).fetchone()
+            assert len(plan["settings"]["budgets"]) == 1
+
+    asyncio.run(resume())
+
+
+def test_vault_seals_remembered_secrets(workflow_db, monkeypatch):
+    from agent_service.local_provider import Vault, read_secret, vault
+
+    owner = str(uuid4())
+    req = Request({"type": "http", "state": {"user_id": owner}})
+    monkeypatch.setenv("MINTSAGE_VAULT_KEY", "k" * 48)
+    ref = "model/openai"
+    dsn = os.environ["AGENT_DATABASE_URL"]
+    with psycopg.connect(dsn) as conn:
+        conn.execute("insert into auth.users(id) values(%s)", (owner,))
+
+    def fresh_process_reads(expected, key="k" * 48):
+        import subprocess
+
+        subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from agent_service.local_provider import read_secret;import sys;"
+                "assert read_secret(sys.argv[1],sys.argv[2]) == (sys.argv[3] or None)",
+                owner,
+                ref,
+                expected,
+            ],
+            check=True,
+            env={**os.environ, "MINTSAGE_VAULT_KEY": key},
+        )
+
+    vault(Vault.model_validate({"action": "save", "ref": ref, "value": "synthetic-session"}), req)
+    assert read_secret(owner, ref) == "synthetic-session"
+    fresh_process_reads("")  # session-only secrets end with the process
+    vault(
+        Vault.model_validate({"action": "save", "ref": ref, "value": "synthetic-remembered", "remember": True}),
+        req,
+    )
+    fresh_process_reads("synthetic-remembered")
+    fresh_process_reads("", key="x" * 48)  # a different identity volume can't open it
+    with psycopg.connect(dsn) as conn:
+        stored = conn.execute("select sealed from public.credential_secrets").fetchone()
+        assert stored is not None and b"synthetic-remembered" not in bytes(stored[0])
+    vault(Vault.model_validate({"action": "save", "ref": ref, "value": "synthetic-replacement"}), req)
+    fresh_process_reads("")
+    with psycopg.connect(dsn) as conn:
+        assert conn.execute("select count(*) from public.credential_secrets").fetchone() == (0,)
+    vault(Vault(action="forget", ref=ref), req)
+    assert read_secret(owner, ref) is None
+    monkeypatch.setenv("MINTSAGE_VAULT_KEY", "")
+    with pytest.raises(HTTPException):
+        vault(Vault.model_validate({"action": "save", "ref": ref, "value": "v", "remember": True}), req)
+
+
 if __name__ == "__main__":
 
     class StoppedWorker(ScriptedModel):

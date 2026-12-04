@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { verifiedUser } from '@/lib/supabase/verified-user'
-import { privateClient } from '@/lib/supabase/private'
+import { verifiedUser } from '@/lib/local/session'
+import { database } from '@/lib/local/database'
 import { planSchema, scenarioSchema } from '@/lib/planning/types'
 import {
   planningData,
@@ -52,14 +52,8 @@ export async function POST(req: Request) {
         { status: 409 }
       )
     if (action.action === 'decision') {
-      const { error } = await privateClient()
-        .from('finance_events')
-        .update({ status: action.status })
-        .eq('owner_id', user.id)
-        .eq('event_key', action.key)
-        .eq('destination', 'anomaly-investigator')
-        .eq('status', 'reviewed')
-      if (error) throw new Error()
+      await database()`update finance_events set status=${action.status} where owner_id=${user.id}
+        and event_key=${action.key} and destination='anomaly-investigator' and status='reviewed'`
     }
     if (action.action === 'investigate') await investigate(user.id)
     return Response.json({ saved: true })

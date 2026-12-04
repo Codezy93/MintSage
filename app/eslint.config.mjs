@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Bklit registry components manage animation state through refs.
+    files: ["src/components/charts/**/*.{ts,tsx}"],
+    rules: { "react-hooks/refs": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

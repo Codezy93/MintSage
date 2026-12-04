@@ -1,5 +1,6 @@
 """Read-only tools. The trusted run binds the identity and HTTPS endpoint."""
 
+import os
 from collections.abc import Callable
 from datetime import date as CalendarDate
 from typing import Literal, Self
@@ -35,6 +36,8 @@ class PlanningScenario(BaseModel):
     reduction: float = Field(0, ge=0, le=100)
     bill: str = ""
     billChange: float = 0
+    transfer: float = Field(0, ge=0, le=1e6)
+    transferDate: CalendarDate | None = None
 
 
 class Runway(BaseModel):
@@ -43,6 +46,8 @@ class Runway(BaseModel):
     crossing: CalendarDate | None
     noIncomeCrossing: CalendarDate | None
     floor: float
+    crossingAhead: CalendarDate | None = None
+    lowestAhead: float | None = None
     allowance: float | None
     payday: CalendarDate | None
     beforePayday: float | None
@@ -146,8 +151,9 @@ class PlanningEvidence(BaseModel):
 
 def planning_reader(endpoint: str, secret: str, event: str | None = None):
     url = httpx.URL(endpoint)
-    if not secret or url.scheme != "https":
-        raise ValueError("Configure an HTTPS planning endpoint and service secret")
+    compose_web = os.getenv("MINTSAGE_COMPOSE") == "1" and url.host == "web" and url.port == 3000
+    if not secret or url.scheme != "http" or not (url.host == "127.0.0.1" or compose_web):
+        raise ValueError("Configure a loopback planning endpoint and service secret")
 
     def read(
         user: UUID, view: View, scenario: PlanningScenario | None
@@ -162,9 +168,11 @@ def planning_reader(endpoint: str, secret: str, event: str | None = None):
             json=body,
             timeout=20,
             follow_redirects=False,
+            trust_env=False,
             headers={
                 "Authorization": f"Bearer {secret}",
                 "X-MintSage-User": str(user),
+                "Host": "127.0.0.1:3000",
             },
         )
         response.raise_for_status()

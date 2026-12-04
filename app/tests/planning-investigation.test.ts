@@ -14,40 +14,11 @@ vi.mock('@/lib/planning/store', () => ({
   loadPlan: async () => ({ plan: planSchema.parse({}) }),
 }))
 vi.mock('@/lib/planning/provider', () => ({ readContext: fixture.read }))
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: class {
-    models = { generateContent: fixture.generate }
-  },
-}))
-vi.mock('@/lib/supabase/private', () => ({
-  privateClient: () => ({
-    from: () => ({
-      select: () => {
-        const query = {
-          eq: (...args: unknown[]) => {
-            fixture.filter(...args)
-            return query
-          },
-          order: () => query,
-          limit: async () => ({
-            data: [{ event_key: evidence.key, evidence }],
-          }),
-        }
-        return query
-      },
-      update: (row: unknown) => {
-        fixture.update(row)
-        const query = {
-          eq: (...args: unknown[]) => {
-            fixture.filter(...args)
-            return query
-          },
-        }
-        return query
-      },
-    }),
-  }),
-}))
+vi.mock('@/lib/local/service', () => ({generate: fixture.generate}))
+vi.mock('@/lib/local/database', () => ({database: () => (query: TemplateStringsArray, ...params: unknown[]) => {
+  if (query[0].includes('select')) { fixture.filter(query.join('?'),...params); return [{event_key:evidence.key,evidence}] }
+  fixture.update(...params)
+}}))
 it('checks private candidates and displays only computed evidence selected for review', async () => {
   vi.stubEnv('GEMINI_API_KEY', 'fixture')
   try {
@@ -72,23 +43,14 @@ it('checks private candidates and displays only computed evidence selected for r
       ],
       debts: [],
     })
-    fixture.generate.mockResolvedValue({ text: '{"indices":[0]}' })
+    fixture.generate.mockResolvedValue('{"indices":[0]}')
     expect(await investigate('alice')).toBe(1)
-    expect(fixture.filter).toHaveBeenCalledWith('owner_id', 'alice')
-    expect(fixture.filter).toHaveBeenCalledWith(
-      'destination',
-      'anomaly-investigator',
-    )
-    const prompt = fixture.generate.mock.calls[0][0].contents
+    expect(fixture.filter).toHaveBeenCalledWith(expect.stringContaining("destination='anomaly-investigator'"), 'alice')
+    const prompt = fixture.generate.mock.calls[0][0]
     expect(prompt).toContain('duplicate')
     expect(prompt).not.toContain(tx.vendor)
-    expect(fixture.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: 'reviewed',
-        evidence: expect.objectContaining({ sources: ['a', 'b'] }),
-      }),
-    )
-    fixture.generate.mockResolvedValue({ text: '{"indices":[500]}' })
+    expect(fixture.update).toHaveBeenCalledWith('reviewed',expect.stringContaining('"sources":["a","b"]'),'alice',evidence.key)
+    fixture.generate.mockResolvedValue('{"indices":[500]}')
     await expect(investigate('alice')).rejects.toThrow()
     expect(fixture.update).toHaveBeenCalledTimes(1)
   } finally {

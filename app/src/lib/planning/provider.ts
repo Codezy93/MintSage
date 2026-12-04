@@ -1,6 +1,7 @@
 import 'server-only'
-import { plaidClient } from '@/lib/plaid/config'
-import { privateClient } from '@/lib/supabase/private'
+import { getPlaidClient } from '@/lib/plaid/config'
+import { database } from '@/lib/local/database'
+import { bankToken } from '@/lib/local/service'
 import { dayAdd } from './calendar'
 import type { Account, Context, Schedule } from './types'
 
@@ -17,24 +18,26 @@ export async function readContext(owner: string): Promise<Context> {
     debts: [],
     observedAt: null,
   }
-  const row = await privateClient()
-    .from('plaid_tokens')
-    .select('token,transactions,history_ready,history_checked')
-    .eq('id', owner)
-    .maybeSingle()
-  if (row.error) throw new Error('Could not load the linked connection')
-  if (!row.data?.token) {
-    ctx.issues.push('Manual accounts only. No bank connection.')
+  const [row] = await database()`select token,transactions,history_ready,history_checked from plaid_tokens where id=${owner}`
+  ctx.transactions = Object.values(row?.transactions ?? {})
+  ctx.observedAt = row?.history_checked ?? null
+  const token = row?.token && await bankToken(row.token).catch(() => null)
+  if (!token) {
+    ctx.issues.push('Manual accounts and cached transactions. No active bank connection.')
     return ctx
   }
-  const request = { access_token: row.data.token }
-  ctx.transactions = Object.values(row.data.transactions ?? {})
-  ctx.observedAt = row.data.history_checked
+  const request = { access_token: token }
   ctx.historyReady = Boolean(
-    row.data.history_ready &&
+    row.history_ready &&
     ctx.observedAt &&
     Date.parse(ctx.observedAt) >= now.getTime() - 48 * 3600000
   )
+  const plaidClient = await getPlaidClient().catch(() => null)
+  if (!plaidClient) {
+    ctx.issues.push('Linked balances unavailable. Configure Plaid credentials in Settings.')
+    ctx.historyReady = false
+    return ctx
+  }
   try {
     const result = await plaidClient.accountsGet(request, { timeout: 8000 })
     ctx.accounts = result.data.accounts.map((a) => {

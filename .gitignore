@@ -1,7 +1,16 @@
-# Local configuration
+# Local configuration and secrets
 .env*
-!.env.example
 .DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials*.json
+service-account*.json
+.claude/settings.local.json
+# Identity files hold the unlock code, service secret and vault key (they live in a Docker volume)
+session.env
 
 # Python environments and generated output
 .venv/
@@ -18,5 +27,9 @@ dist/
 # Deployment bundles and new model exports
 *.zip
 *.pt
-!experiments/forecasting/models/lstm_6to6_state.pt
-!experiments/forecasting/models/lstm_6to6_ts.pt
+
+# Downloaded benchmark data (FinQA is not redistributed) and evaluation reports
+evaluation/finqa/*.json
+
+# marimo notebook session caches
+__marimo__/

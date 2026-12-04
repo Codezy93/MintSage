@@ -107,6 +107,9 @@ export const scenarioSchema = z.object({
   bill: z.string().max(200).default(''),
   billChange: money.default(0),
   reduction: z.number().min(0).max(100).default(0),
+  /** Hypothetical inflow, e.g. moving money from savings. MintSage never moves money itself. */
+  transfer: positive.default(0),
+  transferDate: z.iso.date().optional(),
 })
 export type Scenario = z.infer<typeof scenarioSchema>
 export interface Context {

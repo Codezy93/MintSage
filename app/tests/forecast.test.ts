@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/forecast/route'
-import { verifiedUser } from '@/lib/supabase/verified-user'
+import { verifiedUser } from '@/lib/local/session'
 import { buildLast60Days } from '@/lib/transactions/aggregation'
 import { runEDA } from '@/lib/transactions/analysis'
 import type { TransactionRecord } from '@/types/transactions'
 
-vi.mock('@/lib/supabase/verified-user', () => ({ verifiedUser: vi.fn() }))
+vi.mock('@/lib/local/session', () => ({ verifiedUser: vi.fn() }))
 const last = new Date('2024-02-29T23:00:00Z')
 const purchase: TransactionRecord = {
   id: 'p', date: '2024-02-29', amount: 12, currency: 'USD', accountId: 'a',

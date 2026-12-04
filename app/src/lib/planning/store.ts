@@ -1,75 +1,55 @@
 import 'server-only'
-import { privateClient } from '@/lib/supabase/private'
+import { database } from '@/lib/local/database'
 import { dayAdd } from './calendar'
 import { calculate } from './engine'
 import { anomalyCandidates } from './observations'
 import { readContext } from './provider'
+import { detectSubscriptions, newSubscriptions } from './subscriptions'
 import { planSchema, type Finding, type Plan, type Scenario } from './types'
 
 export async function loadPlan(owner: string) {
-  const row = await privateClient()
-    .from('finance_plans')
-    .select('settings,revision')
-    .eq('owner_id', owner)
-    .maybeSingle()
-  if (row.error) throw new Error('Finance plan unavailable')
+  const [row] = await database()`select settings,revision from finance_plans where owner_id=${owner}`
   return {
-    plan: planSchema.parse(row.data?.settings ?? {}),
-    revision: Number(row.data?.revision ?? 0),
+    plan: planSchema.parse(row?.settings ?? {}),
+    revision: Number(row?.revision ?? 0),
   }
 }
 export async function savePlan(owner: string, revision: number, plan: Plan) {
-  const db = privateClient().from('finance_plans')
-  if (!revision) {
-    const { error } = await db.insert({
-      owner_id: owner,
-      revision: 1,
-      settings: plan,
-    })
-    if (error && error.code !== '23505')
-      throw new Error('Could not save settings')
-    return !error
-  }
-  const { data, error } = await db
-    .update({ revision: revision + 1, settings: plan })
-    .eq('owner_id', owner)
-    .eq('revision', revision)
-    .select('revision')
-  if (error) throw new Error('Could not save settings')
-  return data.length === 1
+  const sql = database()
+  const settings = JSON.stringify(plan)
+  const rows = revision === 0
+    ? await sql`insert into finance_plans(owner_id,revision,settings) values(${owner},1,${settings}::text::jsonb)
+        on conflict do nothing returning revision`
+    : await sql`update finance_plans set revision=revision+1,settings=${settings}::text::jsonb
+        where owner_id=${owner} and revision=${revision} returning revision`
+  return rows.length === 1
 }
 export async function planningData(owner: string, scenario?: Scenario) {
   const [{ plan, revision }, ctx] = await Promise.all([
     loadPlan(owner),
     readContext(owner),
   ])
+  // Repeating charges found in the ledger become suggestions in Plan and feed the recurring view.
+  const subscriptions = newSubscriptions(detectSubscriptions(ctx.transactions, ctx.today), plan)
+  ctx.suggestions = [...ctx.suggestions, ...subscriptions.map(({ id, name, accountId, kind, amount, date, frequency, category, detail, merchant, active }) => ({ id, name, accountId, kind, amount, date, frequency, category, detail, merchant, active }))]
   const report = calculate(plan, ctx, scenario)
-  return { plan, revision, ctx, report }
+  return { plan, revision, ctx, report, subscriptions }
 }
 export async function recordBaseline(
   owner: string,
   data: Awaited<ReturnType<typeof planningData>>
 ) {
   const { plan, ctx, report } = data,
-    db = privateClient()
+    sql = database()
   if (
     report.holdings.valuations.length &&
     !ctx.issues.some((v) => v.startsWith('Linked balances unavailable'))
   ) {
-    const saved = await db
-      .from('finance_snapshots')
-      .upsert(
-        {
-          owner_id: owner,
-          day: ctx.today,
-          inventory: report.holdings,
-          recorded_at: new Date().toISOString(),
-        },
-        { onConflict: 'owner_id,day' }
-      )
-    if (saved.error) throw new Error('Could not record daily inventory')
+    await sql`insert into finance_snapshots(owner_id, day, inventory, recorded_at)
+      values(${owner},${ctx.today},${JSON.stringify(report.holdings)}::text::jsonb,now())
+      on conflict(owner_id,day) do update set inventory=excluded.inventory,recorded_at=excluded.recorded_at`
   }
-  const events = []
+  const events: {owner_id: string, event_key: string, destination: string, evidence: unknown}[] = []
   if (
     report.crossing &&
     !report.warnings.some(
@@ -100,37 +80,24 @@ export async function recordBaseline(
         evidence: flag,
       })
   if (events.length) {
-    const saved = await db
-      .from('finance_events')
-      .upsert(events, {
-        onConflict: 'owner_id,event_key',
-        ignoreDuplicates: true,
-      })
-    if (saved.error) throw new Error('Could not queue planning events')
+    await sql.begin(async tx => {
+      for (const event of events) {
+        await tx`insert into finance_events(owner_id,event_key,destination,evidence)
+          values(${owner},${event.event_key},${event.destination},${JSON.stringify(event.evidence)}::text::jsonb)
+          on conflict(owner_id,event_key) do nothing`
+      }
+    })
   }
 }
 export async function records(owner: string) {
-  const db = privateClient()
+  const sql = database()
   const [history, alerts] = await Promise.all([
-    db
-      .from('finance_snapshots')
-      .select('day,inventory')
-      .eq('owner_id', owner)
-      .order('day', { ascending: false })
-      .limit(365),
-    db
-      .from('finance_events')
-      .select('event_key,evidence,status')
-      .eq('owner_id', owner)
-      .eq('destination', 'anomaly-investigator')
-      .eq('status', 'reviewed')
-      .order('created_at', { ascending: false })
-      .limit(100),
+    sql`select day,inventory from finance_snapshots where owner_id=${owner} order by day desc limit 365`,
+    sql`select evidence from finance_events where owner_id=${owner} and destination='anomaly-investigator'
+      and status='reviewed' order by created_at desc limit 100`,
   ])
-  if (history.error || alerts.error)
-    throw new Error('Could not load planning records')
   return {
-    history: history.data.map((r) => ({
+    history: history.map((r) => ({
       day: String(r.day),
       net: r.inventory.knownNet as number | null,
       missing: r.inventory.missing as string[],
@@ -138,6 +105,6 @@ export async function records(owner: string) {
         typeof calculate
       >['holdings']['valuations'],
     })),
-    alerts: alerts.data.map((r) => r.evidence as Finding),
+    alerts: alerts.map((r) => r.evidence as Finding),
   }
 }

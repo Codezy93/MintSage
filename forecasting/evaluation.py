@@ -8,12 +8,13 @@ import numpy as np
 import torch
 import yaml
 from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 from torch import nn
 
 from .baselines import Baseline
 from .comparison import compare_losses
 
-MODELS = ("naive", "weekly", "rolling", "arima", "lstm")
+MODELS = ("naive", "weekly", "rolling", "arima", "sarima", "lstm")
 
 
 def synthetic(days, seed):
@@ -76,6 +77,10 @@ def lstm_predict(train, cfg):
 def predict(name, train, cfg):
     if name == "arima":
         return ARIMA(train, order=tuple(cfg["arima_order"])).fit().forecast(cfg["horizon"])
+    if name == "sarima":
+        # Weekly season: spending repeats by day of week (weekends, fortnightly paydays).
+        model = SARIMAX(train, order=tuple(cfg["sarima_order"]), seasonal_order=tuple(cfg["sarima_seasonal"]), trend="c")
+        return model.fit(disp=False).forecast(cfg["horizon"])
     if name == "lstm":
         return lstm_predict(train, cfg)
     return Baseline(name, cfg["rolling_days"]).fit(train).predict(cfg["horizon"])

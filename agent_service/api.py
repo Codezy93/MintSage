@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent_service.auth import ServiceAuthentication
+from agent_service.local_provider import router as local_router
 from agent_service.planning_tools import PlanningScenario
 from agent_service.runtime import audit, database, owner_lock
 from agent_service.workflow import Topic
@@ -52,6 +53,7 @@ async def inbox(request: Request, offset: Annotated[int, Field(ge=0)] = 0):
         runs = await (
             await conn.execute(
                 """select id,trigger,topic,status,result,created_at,
+              coalesce((select p.steps from progress p where p.run_id=runs.id),'[]') as progress,
               coalesce((select jsonb_agg(a.action order by a.id) from action_log a
               where a.owner_id=runs.owner_id and a.run_id=runs.id),'[]') as decisions from runs
             where owner_id=%s and (status<>'done' or trigger='user') order by created_at desc,id desc limit 51 offset %s""",
@@ -166,6 +168,9 @@ async def change(
             )
     return {"saved": True}
 
+
+
+service.include_router(local_router)
 
 def create_app():
     return ServiceAuthentication(service, os.environ["AGENT_SERVICE_SECRET"])

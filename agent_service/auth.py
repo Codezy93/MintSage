@@ -1,5 +1,6 @@
 """ASGI authentication boundary for the MintSage agent service."""
 import hmac
+import os
 from uuid import UUID
 
 
@@ -20,6 +21,8 @@ class ServiceAuthentication:
         if hmac.compare_digest(headers.get(b"authorization", b""), self.credential):
             try:
                 user_id = UUID(headers[b"x-mintsage-user"].decode("ascii"))
+                if os.getenv("MINTSAGE_OWNER", str(user_id)) != str(user_id):
+                    raise ValueError("Unrecognized profile")
             except (KeyError, ValueError):
                 pass
             else:

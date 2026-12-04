@@ -107,6 +107,7 @@ it('builds the evaluation personas through the authorized financial tools', asyn
           },
         ],
       }
+      vi.stubEnv("MINTSAGE_OWNER",owner)
       load.mockImplementation(async (user, scenario) => {
         expect(user).toBe(owner)
         return { plan, ctx, report: calculate(plan, ctx, scenario) }

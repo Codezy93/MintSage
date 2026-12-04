@@ -1,27 +1,31 @@
 import 'server-only'
 import { redirect } from 'next/navigation'
 import { normalize } from '@/lib/transactions/normalize'
-import { verifiedUser } from '@/lib/supabase/verified-user'
-import { privateClient } from '@/lib/supabase/private'
-import { plaidClient } from '@/lib/plaid/config'
+import { verifiedUser } from '@/lib/local/session'
+import { database } from '@/lib/local/database'
+import { bankToken } from '@/lib/local/service'
+import { getPlaidClient } from '@/lib/plaid/config'
 import type { TransactionRecord } from '@/types/transactions'
 
 export default async function getTransactions() {
   const user = await verifiedUser()
   if (!user) redirect('/login')
-  const result=await syncOwner(user.id)
-  if(!result) redirect('/plaid-connect')
-  return result
+  const [row] = await database()`select transactions,history_ready,history_checked from plaid_tokens where id=${user.id}`
+  const transactions = Object.values(row?.transactions ?? {}) as TransactionRecord[]
+  const updated = row?.history_checked ?? null
+  return {transactions: transactions.sort((a,b) => b.date.localeCompare(a.date)), updated,
+    ready: Boolean(row?.history_ready && Date.now() - Date.parse(updated) <= 48 * 3600_000)}
+
 }
 
-// Dashboard calls bind a session owner. Webhook calls also require the signed Item ID.
-export async function syncOwner(owner:string, itemId?:string) {
-  const db = privateClient()
+export async function syncOwner(owner:string) {
+  const sql = database()
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await db.from('plaid_tokens')
-      .select('token,item_id,sync_cursor,sync_revision,transactions').eq('id', owner).maybeSingle()
-    if (error) throw new Error('Unable to read transaction history')
-    if (!data?.token || (itemId && data.item_id!==itemId)) return null
+    const [data] = await sql`select token,item_id,sync_cursor,sync_revision,transactions from plaid_tokens where id=${owner}`
+    if (!data?.token) return null
+    const token = await bankToken(data.token)
+    if (!token) return null
+    const plaidClient = await getPlaidClient()
     const changes = new Map<string, TransactionRecord>()
     const removed = new Set<string>()
     const replacedPending = new Set<string>()
@@ -34,7 +38,7 @@ export async function syncOwner(owner:string, itemId?:string) {
     try {
       while (true) {
         const page = (await plaidClient.transactionsSync({
-          access_token: data.token, cursor, count: 500,
+          access_token: token, cursor, count: 500,
           options: { days_requested: 365, include_personal_finance_category: true },
         })).data
         for (const tx of [...page.added, ...page.modified]) {
@@ -54,17 +58,14 @@ export async function syncOwner(owner:string, itemId?:string) {
       throw new Error('Transaction sync failed. Refresh to retry.')
     }
     for (const id of replacedPending) remove(id)
-    const { data: committed, error: writeError } = await db.rpc('commit_transaction_sync', {
-      owner_id: owner, expected_token: data.token, revision: data.sync_revision,
-      next_cursor: cursor || null, changes: Object.fromEntries(changes), removed: [...removed],
-    })
-    if (writeError) throw new Error('Unable to persist transaction sync')
+    const [{committed}] = await sql`select public.commit_transaction_sync(${owner},${data.token},${data.sync_revision},
+      ${cursor || null},${JSON.stringify(Object.fromEntries(changes))}::text::jsonb,${[...removed]}::text[]) as committed`
     if (!committed) continue
     const snapshot = new Map(Object.entries(data.transactions as Record<string, TransactionRecord>))
     for (const id of removed) snapshot.delete(id)
     for (const [id, tx] of changes) snapshot.set(id, tx)
     const transactions = [...snapshot.values()].sort((a,b) => b.date.localeCompare(a.date))
-    const status = await plaidClient.itemGet({ access_token: data.token })
+    const status = await plaidClient.itemGet({ access_token: token })
     const updated = status.data.status?.transactions?.last_successful_update
     const cutoff = new Date()
     cutoff.setUTCDate(cutoff.getUTCDate() - 59)
@@ -73,12 +74,11 @@ export async function syncOwner(owner:string, itemId?:string) {
       if (tx.currency === 'USD') oldest.set(tx.accountId, tx.date)
     }
     const fresh = !!updated && Date.now() - Date.parse(updated) <= 48 * 3600_000
-    const covered = [...oldest.values()].every(date => date <= cutoff.toISOString().slice(0, 10))
-    const stamp = await db.from('plaid_tokens').update({
-      ...(status.data.item?.item_id ? {item_id:status.data.item.item_id}:{}),
-      history_checked: updated ?? null, history_ready: ready && fresh && covered,
-    }).eq('id', owner).eq('sync_revision', data.sync_revision + 1).eq('token', data.token)
-    if (stamp.error) throw new Error('Unable to record transaction freshness')
+    const covered = oldest.size > 0 && [...oldest.values()].every(date => date <= cutoff.toISOString().slice(0, 10))
+    await sql`update plaid_tokens set history_checked=${updated ?? null},history_ready=${ready && fresh && covered}
+      where id=${owner} and sync_revision=${data.sync_revision + 1} and token=${data.token}`
+    await sql`insert into local_preferences(owner_id,last_sync) values(${owner},now())
+      on conflict(owner_id) do update set last_sync=excluded.last_sync`
     if (process.env.AGENT_SERVICE_URL) {
       const {planningData,recordBaseline}=await import('@/lib/planning/store')
       await recordBaseline(owner,await planningData(owner))

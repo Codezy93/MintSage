@@ -7,24 +7,14 @@ const f = vi.hoisted(() => ({
   transactionsRecurringGet: vi.fn(),
 }))
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/plaid/config', () => ({ plaidClient: f }))
-vi.mock('@/lib/supabase/private', () => ({
-  privateClient: () => ({ from: () => ({ select: () => ({ eq: f.load }) }) }),
-}))
+vi.mock('@/lib/plaid/config', () => ({ getPlaidClient: async () => (f) }))
+vi.mock('@/lib/local/database', () => ({database: () => f.load}))
+vi.mock('@/lib/local/service', () => ({bankToken: async () => 'fixture-private'}))
 it('keeps manual planning available when provider products are unavailable', async () => {
   vi.stubEnv('PLAID_RECURRING_ENABLED', 'true')
   vi.stubEnv('PLAID_LIABILITIES_ENABLED', 'true')
   try {
-    f.load.mockReturnValue({
-      maybeSingle: async () => ({
-        data: {
-          token: 'fixture',
-          transactions: {},
-          history_checked: null,
-          history_ready: false,
-        },
-      }),
-    })
+    f.load.mockResolvedValue([{token:'bank/fixture',transactions:{},history_checked:null,history_ready:false}])
     f.accountsGet.mockResolvedValue({
       data: {
         accounts: [
@@ -40,7 +30,7 @@ it('keeps manual planning available when provider products are unavailable', asy
     f.liabilitiesGet.mockRejectedValue(new Error('unsupported'))
     f.transactionsRecurringGet.mockRejectedValue(new Error('unsupported'))
     const ctx = await readContext('alice')
-    expect(f.load).toHaveBeenCalledWith('id', 'alice')
+    expect(f.load).toHaveBeenCalledWith(expect.any(Array), 'alice')
     expect(ctx.accounts[0]).toMatchObject({
       kind: 'debt',
       current: 50,
@@ -49,7 +39,7 @@ it('keeps manual planning available when provider products are unavailable', asy
     expect(ctx.issues.join(' ')).toMatch(/Confirm schedules manually/)
     expect(ctx.issues.join(' ')).toMatch(/payment terms manually/)
     expect(JSON.stringify(ctx)).not.toContain('fixture')
-    f.load.mockReturnValue({ maybeSingle: async () => ({ data: null }) })
+    f.load.mockResolvedValue([])
     expect((await readContext('bob')).accounts).toEqual([])
     expect(f.accountsGet).toHaveBeenCalledTimes(1)
   } finally {

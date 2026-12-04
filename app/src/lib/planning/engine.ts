@@ -249,6 +249,12 @@ export function calculate(
       if (hit) purchaseDay.budgets[i] += cents(scenario.purchase)
     })
   }
+  if (scenario.transfer) {
+    const transferDay = dayFor(scenario.transferDate ?? dayAdd(today, 1))
+    if (!transferDay) throw new Error('Choose a transfer date inside the 60-day projection.')
+    transferDay.income += cents(scenario.transfer)
+    transferDay.labels.push('Hypothetical transfer in')
+  }
   const history: Flow[] = Array.from({ length: LOOKBACK }, () => ({
     cash: 0,
     budgets: blank(),
@@ -388,6 +394,16 @@ export function calculate(
       opening === null
         ? null
         : Math.min(opening, ...calendar.map((d) => d.balance!)),
+    // The same two measures ignoring today's balance, which no plan can change. A rescue
+    // plan "works" when no future day falls under the buffer, even if today is already short.
+    crossingAhead:
+      opening === null
+        ? null
+        : (base.calendar.find((d) => d.date > today && d.balance! < plan.floor)?.date ?? null),
+    lowestAhead:
+      opening === null
+        ? null
+        : Math.min(...calendar.filter((d) => d.date > today).map((d) => d.balance!), Infinity),
     payday: payday ?? null,
     beforePayday,
     allowance: allowance === null ? null : dollars(cents(allowance)),
