@@ -44,3 +44,6 @@ __marimo__/
 *.tfvars
 *.tfvars.json
 crash.log
+
+# Public Supabase trust anchor for PostgreSQL TLS
+!backend/agent_service/supabase-ca.crt

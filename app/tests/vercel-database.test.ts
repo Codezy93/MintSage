@@ -26,3 +26,14 @@ it('preserves an explicit database override', async () => {
   database()
   expect(connect).toHaveBeenCalledWith('postgresql://override.example/postgres', expect.any(Object))
 })
+
+it('uses the public Supabase root with hostname verification for the pooler', async () => {
+  vi.stubEnv('DATABASE_URL', '')
+  const url = 'postgresql://postgres.fixture:example@aws-0-us-east-1.pooler.supabase.com:6543/postgres'
+  vi.stubEnv('POSTGRES_URL', url)
+  const { database } = await import('@/lib/server/database')
+  database()
+  expect(connect).toHaveBeenCalledWith(url, expect.objectContaining({
+    ssl: { ca: expect.stringContaining('BEGIN CERTIFICATE'), rejectUnauthorized: true },
+  }))
+})

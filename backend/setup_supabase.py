@@ -109,12 +109,24 @@ def run(apply: bool) -> None:
         )
 
 
+def database_error(exc: psycopg.Error) -> str:
+    # Never print a libpq diagnostic verbatim: it can contain a connection string.
+    message = str(exc).lower()
+    if "certificate" in message or "sslrootcert" in message:
+        return "Database TLS verification failed. Check the pooler hostname and Supabase CA certificate."
+    if "password authentication failed" in message or "invalid password" in message:
+        return "Database authentication failed. Check the URL-encoded database password in AGENT_DATABASE_URL."
+    if "tenant or user not found" in message:
+        return "Check the session pooler hostname and postgres.PROJECT_REF username."
+    if "timeout" in message or "network is unreachable" in message or "resolve" in message:
+        return "Database unreachable. Check the session pooler hostname, port 5432 and network restrictions."
+    return f"Database operation failed ({exc.sqlstate or 'connection'}). Check AGENT_DATABASE_URL and privileges."
+
+
 if __name__ == "__main__":
     try:
         run(sys.argv[1:] == ["apply"])
     except psycopg.Error as exc:
-        sys.exit(
-            f"Database operation failed ({exc.sqlstate or 'connection'}). Check TLS, database URL and privileges."
-        )
+        sys.exit(database_error(exc))
     except httpx.HTTPError:
         sys.exit("Could not reach the Auth admin endpoint. Check Supabase, then rerun.")

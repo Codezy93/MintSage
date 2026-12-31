@@ -2,13 +2,19 @@
 
 import os
 import re
+from pathlib import Path
 
+import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+SUPABASE_CA = Path(__file__).with_name("supabase-ca.crt")
 
 
 def agent_dsn() -> str:
     override = os.getenv("AGENT_DATABASE_URL")
     if override:
+        if override.startswith(("postgres://", "postgresql://")) and os.getenv("SUPABASE_PROJECT_REF"):
+            return database_dsn(os.environ["SUPABASE_PROJECT_REF"], override)
         return override
     ref = os.environ["SUPABASE_PROJECT_REF"]
     host = os.environ["POSTGRES_POOLER_HOST"]
@@ -26,7 +32,15 @@ def agent_dsn() -> str:
 def database_dsn(ref: str, url: str) -> str:
     if not re.fullmatch("[a-z0-9]{20}", ref):
         raise ValueError("Invalid SUPABASE_PROJECT_REF")
-    config = conninfo_to_dict(url)
+    if url.startswith(("postgres://", "postgresql://")):
+        # A literal percent in a password is invalid URI syntax. Preserve valid escapes.
+        credentials, separator, address = url.rpartition("@")
+        if separator:
+            url = re.sub(r"%(?![0-9a-fA-F]{2})", "%25", credentials) + separator + address
+    try:
+        config = conninfo_to_dict(url)
+    except psycopg.ProgrammingError:
+        raise ValueError("Invalid AGENT_DATABASE_URL. URL-encode the database password.") from None
     host = str(config.get("host", ""))
     direct = host == f"db.{ref}.supabase.co" and config.get("user") == "postgres"
     pooler = (
@@ -51,6 +65,6 @@ def database_dsn(ref: str, url: str) -> str:
         dbname="postgres",
         port=5432,
         sslmode="verify-full",
-        sslrootcert="system",
+        sslrootcert=str(SUPABASE_CA),
         connect_timeout=15,
     )

@@ -5,6 +5,7 @@ import pytest
 from psycopg.conninfo import conninfo_to_dict
 
 import setup_supabase
+from agent_service.db_config import SUPABASE_CA
 
 REF = "abcdefghijklmnopqrst"
 POOL = f"postgresql://postgres.{REF}:example@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
@@ -15,7 +16,8 @@ def test_matching_session_pooler_enforces_tls():
         setup_supabase.database_dsn(REF, POOL + "?sslmode=disable")
     )
     assert config["sslmode"] == "verify-full"
-    assert config["sslrootcert"] == "system"
+    assert config["sslrootcert"] == str(SUPABASE_CA)
+    assert SUPABASE_CA.is_file()
     assert config["user"] == f"postgres.{REF}"
 
 
@@ -61,4 +63,10 @@ def test_vercel_integration_uses_session_mode(monkeypatch):
     assert config["password"] == "test@with:/special%chars!"
     assert config["sslmode"] == "verify-full"
     monkeypatch.setenv("AGENT_DATABASE_URL", POOL)
-    assert agent_dsn() == POOL
+    assert conninfo_to_dict(agent_dsn())["sslrootcert"] == str(SUPABASE_CA)
+
+
+@pytest.mark.parametrize("password", ["percent%text", "percent%25text"])
+def test_password_escaping(password):
+    url = POOL.replace(":example@", f":{password}@")
+    assert conninfo_to_dict(setup_supabase.database_dsn(REF, url))["password"] == "percent%text"

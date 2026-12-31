@@ -22,7 +22,7 @@ Open [MintSage → Settings → Environments](https://github.com/Codezy93/MintSa
 | Name | Value |
 | --- | --- |
 | SUPABASE_ACCESS_TOKEN | [Personal access token](https://supabase.com/dashboard/account/tokens) for an account with permission to read project settings and change Auth and TLS. |
-| AGENT_DATABASE_URL | In Supabase → Connect, copy the **Session pooler** PostgreSQL URI on port 5432. Replace the password placeholder with your URL-encoded database password. The workflow checks the project reference and enforces TLS certificate verification. |
+| AGENT_DATABASE_URL | In Supabase → Connect, copy the **Session pooler** PostgreSQL URI on port 5432. Replace the password placeholder with your URL-encoded database password. Encode a literal percent sign as `%25` exactly once. The workflow checks the project reference and verifies the hostname against the [Supabase database CA](https://supabase.com/docs/guides/platform/ssl-enforcement). |
 | MINTSAGE_OWNER_EMAIL | An email address you control. The workflow reuses a confirmed account with this email and stops if it is unconfirmed. |
 
 For an owner who does not yet exist, add two **first-run secrets**. The workflow creates a confirmed account without sending a verification email. Verify the address yourself before running apply.
