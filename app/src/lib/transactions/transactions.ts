@@ -1,9 +1,9 @@
 import 'server-only'
 import { redirect } from 'next/navigation'
 import { normalize } from '@/lib/transactions/normalize'
-import { verifiedUser } from '@/lib/local/session'
-import { database } from '@/lib/local/database'
-import { bankToken } from '@/lib/local/service'
+import { verifiedUser } from '@/lib/server/session'
+import { database } from '@/lib/server/database'
+import { bankToken } from '@/lib/server/service'
 import { getPlaidClient } from '@/lib/plaid/config'
 import type { TransactionRecord } from '@/types/transactions'
 
@@ -79,7 +79,7 @@ export async function syncOwner(owner:string) {
       where id=${owner} and sync_revision=${data.sync_revision + 1} and token=${data.token}`
     await sql`insert into local_preferences(owner_id,last_sync) values(${owner},now())
       on conflict(owner_id) do update set last_sync=excluded.last_sync`
-    if (process.env.AGENT_SERVICE_URL) {
+    if (process.env.MINTSAGE_ORIGIN) {
       const {planningData,recordBaseline}=await import('@/lib/planning/store')
       await recordBaseline(owner,await planningData(owner))
     }

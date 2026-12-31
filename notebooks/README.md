@@ -5,7 +5,7 @@ Python files, so they diff and review like code, and each one also runs as a scr
 
 | Notebook | What it covers |
 | --- | --- |
-| [`forecast_models.py`](forecast_models.py) | Synthetic spending series, its weekly pattern, the six forecast models at any origin, and the full held-out comparison from `forecasting/README.md` |
+| [`forecast_models.py`](forecast_models.py) | Synthetic spending series, its weekly pattern, the six forecast models at any origin, and the full held-out comparison from `backend/forecasting/README.md` |
 | [`testing.py`](testing.py) | Runs pytest, Vitest, ruff, mypy, ESLint and tsc from one place and shows every result in a table |
 | [`benchmarking.py`](benchmarking.py) | Wall-clock timings for forecast model fits, every review topic and the cash-rescue planner (model doubles, so graph overhead only) |
 | [`evals.py`](evals.py) | The 66-item labeled Q&A set, its offline and live reports, the agent workflow evaluation, and a FinQA runner |
@@ -26,6 +26,4 @@ python notebooks/forecast_models.py             # run as a script
 
 The testing and evals notebooks call `npx` for the web tests, so start marimo from a shell
 where Node is on `PATH`. Database integration tests run only with `AGENT_TEST_POSTGRES` set.
-The live FinQA run needs the agent service credentials, so it is enabled only when marimo
-runs inside the agent container. Everything else runs offline on synthetic data and the test
-suite's model doubles; no notebook calls a real model unless you start that run yourself.
+The live FinQA run requires MINTSAGE_ORIGIN, MINTSAGE_OWNER and AGENT_SERVICE_SECRET. It calls Gemini through the deployed agent and can consume API quota.

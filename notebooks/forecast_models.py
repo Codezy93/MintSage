@@ -12,6 +12,8 @@ def _():
     ROOT = Path(__file__).resolve().parents[1]
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    if str(ROOT / "backend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "backend"))
 
     import altair as alt
     import marimo as mo
@@ -28,7 +30,7 @@ def _():
         synthetic,
     )
 
-    CONFIG = yaml.safe_load((ROOT / "forecasting" / "evaluation.yaml").read_text())
+    CONFIG = yaml.safe_load((ROOT / "backend" / "forecasting" / "evaluation.yaml").read_text())
     return (
         CONFIG,
         MODELS,
@@ -50,7 +52,7 @@ def _(mo):
     # Forecasting service
 
     Explore the synthetic spending series and the six candidate models from
-    `forecasting/evaluation.py`: last value (baseline), weekly seasonal naive (served
+    `backend/forecasting/evaluation.py`: last value (baseline), weekly seasonal naive (served
     in the app), rolling mean, ARIMA, weekly SARIMA and LSTM. Everything here runs on
     synthetic data, the same generator the published evaluation uses.
     """)
@@ -134,7 +136,7 @@ def _(CONFIG, compare, mo, pd, run_full):
             for _name, _r in _results.items()
         ]
     ).sort_values("final MAE")
-    mo.vstack([mo.md("Matches `forecasting/README.md` when the seed and days are unchanged."), mo.ui.table(_table, selection=None)])
+    mo.vstack([mo.md("Matches `backend/forecasting/README.md` when the seed and days are unchanged."), mo.ui.table(_table, selection=None)])
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ async function InboxCount({ owner }: { owner: string }) {
   )
 }
 
-/** Green top bar shared by every unlocked page. */
+/** Green top bar shared by every authenticated page. */
 export function AppHeader({ current, owner }: { current: Section; owner: string }) {
   return (
     <header className="border-b border-mint-line">

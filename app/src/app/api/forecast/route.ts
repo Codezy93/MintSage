@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifiedUser } from '@/lib/local/session'
+import { verifiedUser } from '@/lib/server/session'
 import { requestForecast } from '@/lib/forecast/server'
 
 export async function POST(req: Request) {

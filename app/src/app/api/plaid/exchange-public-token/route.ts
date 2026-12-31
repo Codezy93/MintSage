@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { getPlaidClient } from '@/lib/plaid/config';
 import { savePlaidToken } from '@/lib/plaid/tokens';
-import { verifiedUser } from '@/lib/local/session';
+import { verifiedUser } from '@/lib/server/session';
 
 export async function POST(request: Request) {
     try {
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
         }
 
-        const parsed = z.object({ public_token: z.string().trim().min(1), remember: z.boolean().default(false) }).safeParse(await request.json().catch(() => null));
+        const parsed = z.object({ public_token: z.string().trim().min(1), remember: z.literal(true).default(true) }).safeParse(await request.json().catch(() => null));
         if (!parsed.success) {
             return NextResponse.json(
                 { error: 'Missing public_token when exchanging token' },

@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest'
 
 const generate = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/local/service', () => ({generate}))
-vi.mock('@/lib/local/session', () => ({ verifiedUser: async () => ({ id: 'alice' }) }))
+vi.mock('@/lib/server/service', () => ({generate}))
+vi.mock('@/lib/server/session', () => ({ verifiedUser: async () => ({ id: 'alice' }) }))
 
 it('calls the selected model with summaries and returns its answer with calculated figures', async () => {
   vi.stubEnv('GEMINI_API_KEY', 'fixture')

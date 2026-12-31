@@ -33,7 +33,7 @@ export function useBankLink({ remember, onLinked }: { remember: boolean; onLinke
         setInstitution(name)
         setPhase('syncing')
         // First update can take a while; the bank stays linked even if it fails.
-        await fetch('/api/local/sync', { method: 'POST' }).catch(() => null)
+        await fetch('/api/account/sync', { method: 'POST' }).catch(() => null)
         setPhase('linked')
         onLinked?.(name)
       } catch (err) {

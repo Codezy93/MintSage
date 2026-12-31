@@ -24,7 +24,6 @@ class Result:
 @dataclass
 class Context:
     app: App
-    code: str
     write: bool
     review_timeout: int
     data: dict = field(default_factory=dict)
@@ -54,24 +53,24 @@ def skip(detail: str) -> tuple[str, str]:
     return "skip", detail
 
 
-# ---------------------------------------------------------------- stack and unlock
+# ---------------------------------------------------------------- session
 
 
-@check("stack", "Login page is served on 127.0.0.1:3000")
+@check("stack", "Login page is served")
 def login_page(c: Context):
     r = c.app.get("/login")
     return ok() if r.status_code == 200 else fail(f"HTTP {r.status_code}")
 
 
-@check("stack", "A wrong unlock code is rejected")
+@check("stack", "An empty login is rejected")
 def wrong_code(c: Context):
-    r = c.app.unlock("not-the-code")
+    r = c.app.post("/api/account/session", {})
     return ok() if r.status_code == 401 else fail(f"expected 401, got {r.status_code}")
 
 
-@check("stack", "The unlock code opens a session")
-def unlock(c: Context):
-    r = c.app.unlock(c.code)
+@check("stack", "The owner can sign in")
+def login(c: Context):
+    r = c.app.login()
     return ok() if r.status_code == 200 and "mintsage-session" in c.app.http.cookies else fail(f"HTTP {r.status_code}")
 
 
@@ -80,7 +79,7 @@ def unlock(c: Context):
 
 @check("setup", "Plaid, bank and AI are all set up")
 def setup_complete(c: Context):
-    r = c.app.get("/api/local/settings")
+    r = c.app.get("/api/account/settings")
     if r.status_code != 200:
         return fail(f"settings HTTP {r.status_code}")
     s = r.json()
@@ -102,17 +101,12 @@ def pages(c: Context):
 # ---------------------------------------------------------------- AI settings
 
 
-@check("ai", "Installed Ollama models are listed")
+@check("ai", "Google Gemini is configured")
 def models(c: Context):
-    r = c.app.get("/api/local/models")
-    if r.status_code != 200:
-        return fail(f"HTTP {r.status_code}: {r.text[:120]}")
-    names = [m["name"] for m in r.json()["models"]]
-    c.data["models"] = names
-    current = c.data.get("settings", {}).get("model")
-    if current and c.data.get("settings", {}).get("provider") == "ollama" and current not in names:
-        return fail(f"selected model {current} is not installed ({', '.join(names) or 'none'})")
-    return ok(", ".join(names) or "none installed")
+    settings = c.app.get("/api/account/settings").json()
+    if settings.get("provider") != "gemini" or not settings.get("model", "").startswith("gemini-"):
+        return fail("Expected Google Gemini")
+    return ok(settings["model"])
 
 
 @check("ai", "The selected model answers a test prompt")
@@ -123,37 +117,12 @@ def model_test(c: Context):
     return ok(f"{took:.1f} s") if r.status_code == 200 else fail(f"HTTP {r.status_code}: {r.text[:160]}")
 
 
-@check("ai", "The model can be changed in Settings and changed back (--write)")
-def change_model(c: Context):
-    if not c.write:
-        return skip("run with --write to switch models")
-    s = c.data.get("settings", {})
-    others = [m for m in c.data.get("models", []) if m != s.get("model")]
-    if s.get("provider") != "ollama" or not others:
-        return skip("needs Ollama with at least two installed models")
-    original, other = s["model"], others[0]
-    try:
-        for model in (other, original):
-            r = c.app.settings({"action": "ai-settings", "provider": "ollama", "model": model})
-            if r.status_code != 200:
-                return fail(f"saving {model}: HTTP {r.status_code}")
-            if c.app.get("/api/local/settings").json()["model"] != model:
-                return fail(f"{model} wasn't saved")
-            t = c.app.settings({"action": "test"})
-            if t.status_code != 200:
-                return fail(f"{model} failed its test: {t.text[:120]}")
-    finally:
-        c.app.settings({"action": "ai-settings", "provider": "ollama", "model": original})
-        c.app.settings({"action": "test"})
-    return ok(f"{original} → {other} → {original}")
-
-
 # ---------------------------------------------------------------- data
 
 
 @check("data", "Transactions are saved")
 def transactions(c: Context):
-    r = c.app.get("/api/local/transactions")
+    r = c.app.get("/api/account/transactions")
     if r.status_code != 200:
         return fail(f"HTTP {r.status_code}")
     rows = [t for t in r.json()["transactions"] if t.get("currency") == "USD"]
@@ -293,7 +262,7 @@ def _review(c: Context, topic: str):
             what = f"{len(result.get('claims') or [])} claims" if result.get("claims") else (result.get("message") or "no message")
             return ok(f"{mine['status']} · {what}")
         if mine and mine["status"] == "failed":
-            return fail("status failed: the worker gave up after retries (see docker compose logs worker)")
+            return fail("status failed: the worker gave up after retries (see Vercel worker logs)")
         time.sleep(3)
     return fail(f"still running after {c.review_timeout} s")
 

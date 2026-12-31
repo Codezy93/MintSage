@@ -33,7 +33,7 @@ Install the pinned app and Python dependencies. Run from the repository root:
 
 ```sh
 (cd app && MINTSAGE_EVAL_FIXTURES=/tmp/mintsage-personas.json ./node_modules/.bin/vitest run tests/agent-personas.test.ts)
-python -m agent_service.evaluate /tmp/mintsage-personas.json /tmp/mintsage-evaluation.json
+PYTHONPATH=backend python -m agent_service.evaluate /tmp/mintsage-personas.json /tmp/mintsage-evaluation.json
 ```
 
-For the recovery and memory checks, set `AGENT_TEST_POSTGRES` to a disposable test cluster and run `python -m pytest agent_service/tests/test_postgres.py`. The suite creates and removes an isolated database.
+For the recovery and memory checks, set `AGENT_TEST_POSTGRES` to a disposable test cluster and run `python -m pytest backend/agent_service/tests/test_postgres.py`. The suite creates and removes an isolated database.

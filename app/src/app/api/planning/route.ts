@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { verifiedUser } from '@/lib/local/session'
-import { database } from '@/lib/local/database'
+import { verifiedUser } from '@/lib/server/session'
+import { database } from '@/lib/server/database'
 import { planSchema, scenarioSchema } from '@/lib/planning/types'
 import {
   planningData,

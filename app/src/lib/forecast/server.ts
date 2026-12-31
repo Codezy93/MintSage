@@ -7,18 +7,15 @@ export type ForecastResult =
   | { ok: true; output: z.infer<typeof projection>; input: ForecastInput }
   | { ok: false; status: number; error: string }
 
-/** Calls the local forecast service as the verified owner. Never throws. */
+/** Calls the forecast service as the verified owner. Never throws. */
 export async function requestForecast(owner: string, raw: unknown): Promise<ForecastResult> {
   const parsed = forecastRequest.safeParse(raw)
   if (!parsed.success) return { ok: false, status: 400, error: 'Expected 60 consecutive days of USD spending' }
-  const endpoint = URL.parse(process.env.FORECAST_URL || 'http://127.0.0.1:8000/forecast')
-  if (!endpoint) return { ok: false, status: 503, error: 'Invalid forecast endpoint' }
+  const origin = process.env.MINTSAGE_ORIGIN
   const secret = process.env.AGENT_SERVICE_SECRET
-  const local =
-    endpoint.protocol === 'http:' &&
-    (['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) ||
-      (process.env.MINTSAGE_COMPOSE === '1' && endpoint.origin === 'http://forecast:8000'))
-  if (!secret || !local) return { ok: false, status: 503, error: 'Forecast service configuration unavailable' }
+  if (!secret || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
+    return { ok: false, status: 503, error: 'Forecast service configuration unavailable' }
+  const endpoint = origin + '/backend/projection/forecast'
   const signal = AbortSignal.timeout(8000)
   try {
     const res = await fetch(endpoint, {

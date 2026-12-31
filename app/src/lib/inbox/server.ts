@@ -1,5 +1,5 @@
 import 'server-only'
-import { agentOrigin } from '@/lib/local/service'
+import { agentBaseUrl } from '@/lib/server/service'
 import type { InboxView } from './types'
 
 export interface AgentReply {
@@ -7,14 +7,12 @@ export interface AgentReply {
   body: unknown
 }
 
-/** Forwards an inbox call to the local agent API as the verified owner. */
+/** Forwards an inbox call to the agent API as the verified owner. */
 export async function inboxRequest(owner: string, method: 'GET' | 'POST', offset: string, payload?: unknown): Promise<AgentReply> {
-  const base = process.env.AGENT_SERVICE_URL,
-    secret = process.env.AGENT_SERVICE_SECRET
-  if (!base || !secret) return { status: 503, body: { error: 'The agent service is not configured.' } }
+  const secret = process.env.AGENT_SERVICE_SECRET
+  if (!secret) return { status: 503, body: { error: 'The agent service is not configured.' } }
   try {
-    const url = new URL('/inbox', base)
-    if (url.origin !== agentOrigin()) throw Error()
+    const url = new URL(agentBaseUrl() + '/inbox')
     url.searchParams.set('offset', offset)
     const upstream = await fetch(url, {
       method,

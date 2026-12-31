@@ -4,7 +4,7 @@ import { PlaidEnvironments } from 'plaid'
 
 const vault = vi.hoisted(() => vi.fn())
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/local/service', () => ({service: vault}))
+vi.mock('@/lib/server/service', () => ({service: vault}))
 afterEach(() => vi.unstubAllEnvs())
 
 it('uses saved Plaid credentials for subsequent requests and falls back after forgetting them', async () => {

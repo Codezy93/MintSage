@@ -1,9 +1,9 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { database } from '@/lib/local/database'
-import { service } from '@/lib/local/service'
+import { database } from '@/lib/server/database'
+import { service } from '@/lib/server/service'
 
-export async function savePlaidToken(user: {id: string}, token: string, itemId: string, remember = false) {
+export async function savePlaidToken(user: {id: string}, token: string, itemId: string, remember = true) {
   const ref = 'bank/' + randomUUID()
   await service('/vault', {action: 'save', ref, value: token, remember})
   const sql = database()

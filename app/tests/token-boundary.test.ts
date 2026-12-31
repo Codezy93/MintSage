@@ -4,7 +4,7 @@ import { POST } from '@/app/api/plaid/exchange-public-token/route'
 const fixture = vi.hoisted(() => ({
   getUser: vi.fn(), exchange: vi.fn(), save: vi.fn(),
 }))
-vi.mock('@/lib/local/session', () => ({ verifiedUser: fixture.getUser }))
+vi.mock('@/lib/server/session', () => ({ verifiedUser: fixture.getUser }))
 vi.mock('@/lib/plaid/config', () => ({ getPlaidClient: async () => ({ itemPublicTokenExchange: fixture.exchange }) }))
 vi.mock('@/lib/plaid/tokens', () => ({ savePlaidToken: fixture.save }))
 
@@ -16,5 +16,5 @@ it('uses the verified owner and returns only connection status to the browser', 
   }))
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ connected: true })
-  expect(fixture.save).toHaveBeenCalledWith({ id: 'alice' }, 'fixture-private','fixture-item',false)
+  expect(fixture.save).toHaveBeenCalledWith({ id: 'alice' }, 'fixture-private','fixture-item',true)
 })

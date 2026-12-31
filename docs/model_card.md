@@ -17,7 +17,7 @@ training windows and four disjoint final windows. The serving baseline recorded
 MAE $15.65, RMSE $23.51 and MASE 1.039. ARIMA had the lowest validation MAE
 and final MAE $10.25. Four holdout origins provide insufficient evidence for a
 reliable ranking. The 45-row historical sample was excluded. See the [generator,
-scores, uncertainty estimates and reproduction commands](../forecasting/README.md).
+scores, uncertainty estimates and reproduction commands](../backend/forecasting/README.md).
 
 **Failure modes.** A refund, one-off purchase, payday shift or missing account in
 the last week can distort all 30 projections. Stale or short history can suppress

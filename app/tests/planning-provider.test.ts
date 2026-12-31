@@ -8,8 +8,8 @@ const f = vi.hoisted(() => ({
 }))
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/plaid/config', () => ({ getPlaidClient: async () => (f) }))
-vi.mock('@/lib/local/database', () => ({database: () => f.load}))
-vi.mock('@/lib/local/service', () => ({bankToken: async () => 'fixture-private'}))
+vi.mock('@/lib/server/database', () => ({database: () => f.load}))
+vi.mock('@/lib/server/service', () => ({bankToken: async () => 'fixture-private'}))
 it('keeps manual planning available when provider products are unavailable', async () => {
   vi.stubEnv('PLAID_RECURRING_ENABLED', 'true')
   vi.stubEnv('PLAID_LIABILITIES_ENABLED', 'true')

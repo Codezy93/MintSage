@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { verifiedUser } from '@/lib/local/session'
+import { verifiedUser } from '@/lib/server/session'
 import { PageBody, PageHero } from '@/components/app/page-hero'
 import ConnectBank from './connect-bank'
 

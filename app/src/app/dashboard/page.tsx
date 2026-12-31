@@ -3,10 +3,10 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import getTransactions from '@/lib/transactions/transactions'
-import { verifiedUser } from '@/lib/local/session'
+import { verifiedUser } from '@/lib/server/session'
 import { planningData } from '@/lib/planning/store'
 import { billsBefore, upcoming } from '@/lib/planning/upcoming'
-import { requireSetup } from '@/lib/local/setup'
+import { requireSetup } from '@/lib/server/setup'
 import { summarize, type HomeSummary } from '@/lib/dashboard/summary'
 import { inboxRequest } from '@/lib/inbox/server'
 import { runTitle } from '@/lib/inbox/title'
@@ -131,7 +131,7 @@ export default async function Home() {
         {transactions.length > 0 ? (
           <>
             <div className="flex flex-wrap items-start gap-4">
-              <AskCard providerId={prefs.provider} model={prefs.model} transactions={usdOnly} forecast={[]} className="flex flex-[999_1_520px] flex-col gap-3.5" />
+              <AskCard model={prefs.model} transactions={usdOnly} forecast={[]} className="flex flex-[999_1_520px] flex-col gap-3.5" />
               <Suspense fallback={<NeedsYouSkeleton />}>
                 <NeedsYou alerts={alerts} />
               </Suspense>

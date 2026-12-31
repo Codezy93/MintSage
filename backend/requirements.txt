@@ -1,0 +1,2 @@
+-r agent_service/requirements.txt
+-r forecasting/requirements.txt

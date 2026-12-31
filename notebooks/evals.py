@@ -16,6 +16,8 @@ def _():
     ROOT = Path(__file__).resolve().parents[1]
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    if str(ROOT / "backend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "backend"))
 
     import altair as alt
     import marimo as mo
@@ -112,7 +114,7 @@ def _(ROOT, alt, golden, json, mo, pd, qa_ran):
     _ = qa_ran
     _reports = {m: ROOT / f"build/qa/report-{m}.json" for m in ("faithful", "hallucinating", "live")}
     _found = {m: json.loads(p.read_text()) for m, p in _reports.items() if p.exists()}
-    mo.stop(not _found, mo.md("_No reports yet: run the evaluation above (or the live mode in Docker, see README)._"))
+    mo.stop(not _found, mo.md("_No reports yet: run the evaluation above (or the live mode with production credentials, see README)._"))
     _metric_rows = []
     for _mode, _report in _found.items():
         for _key, _value in _report["metrics"].items():
@@ -165,14 +167,14 @@ def _(ROOT, alt, json, mo, pd):
 def _(mo, os):
     finqa_path = mo.ui.text(placeholder="/tmp/finqa-test.json", label="FinQA test.json path", full_width=True)
     finqa_n = mo.ui.slider(start=5, stop=200, step=5, value=20, label="Questions to sample", show_value=True)
-    _live = bool(os.environ.get("AGENT_SERVICE_SECRET") and os.environ.get("MINTSAGE_OWNER"))
+    _live = bool(os.environ.get("MINTSAGE_ORIGIN") and os.environ.get("AGENT_SERVICE_SECRET") and os.environ.get("MINTSAGE_OWNER"))
     run_finqa = mo.ui.run_button(label="Run FinQA against the configured model", disabled=not _live)
     mo.vstack(
         [
             mo.md(
                 "## 3 · FinQA\n\nDownload `dataset/test.json` from github.com/czyssrs/FinQA (check its licence). "
-                "The live run calls the agent service, so start marimo inside the agent container "
-                "(`docker compose exec agent …`) where the service secret is set."
+                "The live run requires MINTSAGE_ORIGIN, MINTSAGE_OWNER "
+                "and AGENT_SERVICE_SECRET."
             ),
             finqa_path,
             finqa_n,

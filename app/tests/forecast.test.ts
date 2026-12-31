@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/forecast/route'
-import { verifiedUser } from '@/lib/local/session'
+import { verifiedUser } from '@/lib/server/session'
 import { buildLast60Days } from '@/lib/transactions/aggregation'
 import { runEDA } from '@/lib/transactions/analysis'
 import type { TransactionRecord } from '@/types/transactions'
 
-vi.mock('@/lib/local/session', () => ({ verifiedUser: vi.fn() }))
+vi.mock('@/lib/server/session', () => ({ verifiedUser: vi.fn() }))
 const last = new Date('2024-02-29T23:00:00Z')
 const purchase: TransactionRecord = {
   id: 'p', date: '2024-02-29', amount: 12, currency: 'USD', accountId: 'a',
@@ -18,6 +18,7 @@ const request = (body: unknown) => new Request('http://localhost/api/forecast', 
 })
 function signedIn() {
   vi.mocked(verifiedUser).mockResolvedValue({ id: 'verified' } as NonNullable<Awaited<ReturnType<typeof verifiedUser>>>)
+  vi.stubEnv('MINTSAGE_ORIGIN', 'https://mint.example')
   vi.stubEnv('AGENT_SERVICE_SECRET', 'fixture')
 }
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks() })

@@ -9,9 +9,7 @@ import { post } from '@/components/settings/api'
 import { PlaidKeysForm } from '@/components/settings/plaid-keys-form'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
-import { CheckboxField } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
-import { PROVIDERS } from '@/lib/ai/providers'
 import { cn } from '@/lib/utils'
 
 function Dot({ done, n }: { done: boolean; n: number }) {
@@ -65,8 +63,7 @@ export function BankSettings(props: {
   const [periodic, setPeriodic] = useState(props.periodic)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
-  const [remember, setRemember] = useState(true)
-  const link = useBankLink({ remember, onLinked: () => router.refresh() })
+  const link = useBankLink({ remember: true, onLinked: () => router.refresh() })
 
   async function update() {
     setBusy(true)
@@ -125,12 +122,7 @@ export function BankSettings(props: {
             </Button>
           </div>
           {!props.connected && (
-            <CheckboxField
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              title="Remember this bank on this device"
-              hint="If off, you may need to reconnect after MintSage restarts."
-            />
+            <p className="text-sm text-slate">MintSage encrypts saved credentials in the database.</p>
           )}
           {link.error && (
             <p role="alert" className="m-0 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
@@ -231,7 +223,7 @@ export function RemoveAccess({ linked, institution, accounts, count }: { linked:
     setBusy(true)
     const results = await Promise.all([
       post('settings', { action: 'forget-plaid-key' }),
-      ...PROVIDERS.filter((p) => p.needsKey).map((p) => post('settings', { action: 'forget', provider: p.id })),
+      post('settings', { action: 'forget', provider: 'gemini' }),
     ])
     const failed = results.find((r) => !r.ok)
     setBusy(false)
@@ -267,7 +259,7 @@ export function RemoveAccess({ linked, institution, accounts, count }: { linked:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex-[1_1_300px]">
           <div className="text-base font-medium">Delete saved keys</div>
-          <div className="lbl">Deletes the Plaid and AI keys saved on this computer.</div>
+          <div className="lbl">Deletes the Plaid and AI keys saved in MintSage.</div>
         </div>
         <Button variant="danger" onClick={() => setConfirm('keys')} aria-expanded={confirm === 'keys'}>
           Delete keys…

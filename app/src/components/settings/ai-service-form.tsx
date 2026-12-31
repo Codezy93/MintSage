@@ -2,51 +2,20 @@
 
 import { useRouter } from 'next/navigation'
 import { useId, useState, type ReactNode } from 'react'
-import { PROVIDERS, provider as providerInfo, type ProviderId } from '@/lib/ai/providers'
 import { Button } from '@/components/ui/button'
-import { CheckboxField, Field } from '@/components/ui/field'
+import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { post } from './api'
-import { OllamaModels } from './ollama-models'
 
 type Status = { text: string; error?: boolean } | null
 
-export function ProviderPicker({ value, onChange, min = 150 }: { value: ProviderId; onChange: (id: ProviderId) => void; min?: number }) {
-  return (
-    <div role="radiogroup" aria-label="AI service" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>
-      {PROVIDERS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          role="radio"
-          aria-checked={p.id === value}
-          onClick={() => onChange(p.id)}
-          className={cn(
-            'flex min-h-[68px] cursor-pointer flex-col items-start gap-0.5 rounded-lg border border-edge bg-white px-4 py-3.5 text-left text-sm text-ink hover:border-stone',
-            'aria-checked:border-2 aria-checked:border-mint aria-checked:px-[15px] aria-checked:py-[13px]'
-          )}
-        >
-          <span className="text-base font-medium">{p.name}</span>
-          <span className="lbl">{p.where}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Choose a provider and model, optionally store an API key, and test it.
- * `setup` shows "Test and save" with a skip slot; otherwise Save and Test are separate.
- */
 export function AiServiceForm({
-  initialProvider,
   initialModel,
   mode,
   skip,
   onSaved,
 }: {
-  initialProvider: string
   initialModel: string
   mode: 'setup' | 'settings'
   skip?: ReactNode
@@ -54,45 +23,33 @@ export function AiServiceForm({
 }) {
   const id = useId()
   const router = useRouter()
-  const start = providerInfo(initialProvider).id
-  const [selected, setSelected] = useState<ProviderId>(start)
-  const [saved, setSaved] = useState({ provider: start, model: initialModel })
+  const [saved, setSaved] = useState(initialModel)
   const [model, setModel] = useState(initialModel)
   const [key, setKey] = useState('')
-  const [remember, setRemember] = useState(false)
   const [busy, setBusy] = useState<'save' | 'test' | 'forget' | null>(null)
   const [status, setStatus] = useState<Status>(null)
-  const info = providerInfo(selected)
-  const dirty = selected !== saved.provider || model.trim() !== saved.model || !!key
-
-  function pick(next: ProviderId) {
-    setSelected(next)
-    setModel(next === saved.provider ? saved.model : '')
-    setKey('')
-    setRemember(false)
-    setStatus(null)
-  }
+  const dirty = model.trim() !== saved || !!key
 
   async function save() {
     const name = model.trim()
     if (!name) {
-      setStatus({ text: `Enter the exact model name from ${info.vendor}.`, error: true })
+      setStatus({ text: `Enter the exact model name from Google.`, error: true })
       return false
     }
-    if (info.needsKey && key) {
-      const stored = await post('settings', { action: 'key', provider: selected, value: key, remember })
+    if (key) {
+      const stored = await post('settings', { action: 'key', provider: 'gemini', value: key.trim(), remember: true })
       if (!stored.ok) {
         setStatus({ text: stored.error, error: true })
         return false
       }
       setKey('')
     }
-    const result = await post('settings', { action: 'ai-settings', provider: selected, model: name })
+    const result = await post('settings', { action: 'ai-settings', provider: 'gemini', model: name })
     if (!result.ok) {
       setStatus({ text: result.error, error: true })
       return false
     }
-    setSaved({ provider: selected, model: name })
+    setSaved(name)
     return true
   }
 
@@ -104,17 +61,7 @@ export function AiServiceForm({
       setStatus({ text: `Works. Answered in ${seconds} s.` })
       return true
     }
-    if (selected === 'ollama') {
-      // Say what is actually wrong: not downloaded, or downloaded but not answering.
-      const listing = (await fetch('/api/local/models', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { models?: { name: string }[] } | null
-      const installed = listing?.models?.some((m) => m.name === model.trim())
-      setStatus({
-        text: !listing ? 'Can’t reach Ollama.' : installed ? 'The model didn’t answer. Try again, or pick a bigger model.' : 'That model isn’t downloaded. Download it below first.',
-        error: true,
-      })
-    } else {
-      setStatus({ text: `${info.name} didn’t answer. Check the model name and key.`, error: true })
-    }
+    setStatus({ text: 'Gemini didn’t answer. Check the model name and Google API key.', error: true })
     return false
   }
 
@@ -134,40 +81,29 @@ export function AiServiceForm({
 
   async function forget() {
     setBusy('forget')
-    const result = await post('settings', { action: 'forget', provider: selected })
+    const result = await post('settings', { action: 'forget', provider: 'gemini' })
     setBusy(null)
-    setStatus(result.ok ? { text: `Saved ${info.vendor} key removed.` } : { text: result.error, error: true })
+    setStatus(result.ok ? { text: `Saved Google key removed.` } : { text: result.error, error: true })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <ProviderPicker value={selected} onChange={pick} min={mode === 'setup' ? 150 : 170} />
+      <p className="text-sm text-slate">Google Gemini receives your questions and relevant financial data.
+        {' '}<a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a Google API key</a>.
+      </p>
       <div className="flex flex-wrap gap-3">
-        {selected === 'ollama' ? (
-          <OllamaModels value={model} onChange={setModel} />
-        ) : (
-          <Field
-            label="Model"
-            htmlFor={id + 'model'}
-            hint={mode === 'settings' ? `The exact model name from ${info.vendor}` : undefined}
-          >
-            <Input id={id + 'model'} value={model} placeholder={info.modelHint} onChange={(e) => setModel(e.target.value)} maxLength={150} />
-          </Field>
-        )}
-        {info.needsKey && (
-          <Field label="API key" htmlFor={id + 'key'} hint={mode === 'settings' ? `Sent only to ${info.vendor}` : undefined}>
-            <Input id={id + 'key'} type="password" autoComplete="off" placeholder={info.keyHint} value={key} onChange={(e) => setKey(e.target.value)} />
-          </Field>
-        )}
+        <Field
+          label="Model"
+          htmlFor={id + 'model'}
+          hint={mode === 'settings' ? `The exact model name from Google` : undefined}
+        >
+          <Input id={id + 'model'} value={model} placeholder="gemini-3.5-flash" onChange={(e) => setModel(e.target.value)} maxLength={150} />
+        </Field>
+        <Field label="Gemini API key" htmlFor={id + 'key'} hint={mode === 'settings' ? `Stored encrypted when entered here` : undefined}>
+          <Input id={id + 'key'} type="password" autoComplete="off" placeholder="Leave blank to use the configured key" value={key} onChange={(e) => setKey(e.target.value)} />
+        </Field>
       </div>
-      {info.needsKey && (
-        <CheckboxField
-          checked={remember}
-          onChange={(e) => setRemember(e.target.checked)}
-          title="Keep my key on this device"
-          hint="If off, you'll enter it again after MintSage restarts."
-        />
-      )}
+      <p className="text-sm text-slate">MintSage encrypts saved credentials in the database.</p>
       <div className="flex flex-wrap items-center gap-2.5">
         {mode === 'setup' ? (
           <Button variant="primary" onClick={() => run('both')} disabled={!!busy} aria-busy={busy === 'save'}>
@@ -179,14 +115,12 @@ export function AiServiceForm({
             <Button variant="primary" onClick={() => run('both')} disabled={!!busy || !dirty} aria-busy={busy === 'save'}>
               {busy === 'save' ? 'Saving and testing…' : 'Save and test'}
             </Button>
-            <Button onClick={() => run('test')} disabled={!!busy || dirty || !saved.model} aria-busy={busy === 'test'}>
+            <Button onClick={() => run('test')} disabled={!!busy || dirty || !saved} aria-busy={busy === 'test'}>
               {busy === 'test' ? 'Testing…' : 'Test connection'}
             </Button>
-            {info.needsKey && (
-              <Button variant="text" onClick={forget} disabled={!!busy}>
-                Forget key
-              </Button>
-            )}
+            <Button variant="text" onClick={forget} disabled={!!busy}>
+              Forget key
+            </Button>
           </>
         )}
         {skip}

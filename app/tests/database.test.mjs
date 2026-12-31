@@ -7,7 +7,7 @@ test('migrations retain existing profiles, create signup profiles, and isolate b
   const db = new PGlite()
   const alice = '00000000-0000-0000-0000-000000000001'
   const bob = '00000000-0000-0000-0000-000000000002'
-  const apply = async path => db.exec(await readFile(new URL('../../database/' + path, import.meta.url), 'utf8'))
+  const apply = async path => db.exec(await readFile(new URL('../../backend/database/' + path, import.meta.url), 'utf8'))
   try {
     await db.exec(`create schema auth;
       create table auth.users (id uuid primary key, raw_user_meta_data jsonb);

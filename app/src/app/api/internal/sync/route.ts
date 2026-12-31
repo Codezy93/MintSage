@@ -1,9 +1,9 @@
-import { matches } from '@/lib/local/session'
-import { database } from '@/lib/local/database'
+import { matches } from '@/lib/server/session'
+import { database } from '@/lib/server/database'
 import { syncOwner } from '@/lib/transactions/transactions'
 export async function POST(req: Request) {
   const owner = process.env.MINTSAGE_OWNER
-  const secret = process.env.AGENT_SERVICE_SECRET
+  const secret = process.env.CRON_SECRET
   if (!secret || !owner || !matches(req.headers.get('authorization'), 'Bearer ' + secret))
     return new Response(null, {status:401})
   const [due] = await database()`select 1 from local_preferences where owner_id=${owner}

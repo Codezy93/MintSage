@@ -1,5 +1,5 @@
 import 'server-only'
-import { database } from '@/lib/local/database'
+import { database } from '@/lib/server/database'
 import { dayAdd } from './calendar'
 import { calculate } from './engine'
 import { anomalyCandidates } from './observations'

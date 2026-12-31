@@ -3,10 +3,9 @@
 FinQA (Chen et al., EMNLP 2021) pairs passages and tables from S&P 500 earnings reports
 with questions whose answers are numbers. MintSage does not ship the dataset: download
 `dataset/test.json` from https://github.com/czyssrs/FinQA (check its licence first),
-copy it into the agent container, and run
+then export the deployment origin and agent credentials and run
 
-    docker compose cp test.json agent:/tmp/finqa-test.json
-    docker compose exec agent python -m evaluation.finqa.evaluate /tmp/finqa-test.json --sample 100
+    python -m evaluation.finqa.evaluate test.json --sample 100
 
 The score is execution accuracy: the model's number matches the gold `exe_ans` within
 1% relative or 0.01 absolute (a percentage written as 12.5 matches 0.125). Yes/no answers
@@ -96,7 +95,9 @@ def evaluate(items: list[dict], generate: Callable[[str], str]) -> dict:
 
 def service_generate(prompt: str) -> str:
     """Calls the agent service as the profile owner, so the app's model and guardrails apply."""
-    origin = "http://127.0.0.1:8001"
+    origin = os.environ["MINTSAGE_ORIGIN"] + "/backend"
+    if not origin.startswith("https://"):
+        raise ValueError("HTTPS required")
     response = httpx.post(
         origin + "/generate",
         json={"prompt": prompt, "structured": True},

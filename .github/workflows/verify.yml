@@ -4,8 +4,6 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
-  # The release workflow runs the full check suite before publishing anything.
-  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -25,8 +23,10 @@ jobs:
       - run: npm run lint
       - run: npx --no-install tsc --noEmit
       - run: npm test
-      - run: npm run build
+      - run: npm run build -- --webpack
   python:
+    env:
+      PYTHONPATH: backend
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -42,14 +42,25 @@ jobs:
           python-version: '3.14'
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
-      - run: ruff check forecasting agent_service deploy evaluation notebooks test_suite
-      - run: mypy forecasting agent_service deploy evaluation test_suite
-      - run: python -m pytest -q forecasting/tests agent_service/tests evaluation/tests
+      - run: ruff check backend evaluation notebooks test_suite
+      - run: mypy backend evaluation test_suite
+      - run: python -m pytest -q backend/forecasting/tests backend/agent_service/tests evaluation/tests
         env:
           AGENT_TEST_POSTGRES: postgresql://postgres:fixture@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres
-  compose:
+  terraform:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/supabase
     steps:
-      - uses: actions/checkout@v4
-      - run: docker compose config --quiet
-      - run: docker compose build web agent
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.8
+          terraform_wrapper: false
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test

@@ -1,7 +1,7 @@
 import 'server-only'
 import { Configuration, PlaidApi, PlaidEnvironments } from 'plaid'
 import { z } from 'zod'
-import { service } from '@/lib/local/service'
+import { service } from '@/lib/server/service'
 
 export const plaidCredentials = z.object({
   clientId: z.string().trim().min(1).max(256),

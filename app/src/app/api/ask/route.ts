@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { verifiedUser } from '@/lib/local/session'
-import { generate, generateJson } from '@/lib/local/service'
+import { verifiedUser } from '@/lib/server/session'
+import { generate, generateJson } from '@/lib/server/service'
 import { planningData } from '@/lib/planning/store'
 import { runAgent, type AgentEvent } from '@/lib/ai/agent'
 import { screenQuestion, REFUSALS } from '@/lib/ai/guardrails'

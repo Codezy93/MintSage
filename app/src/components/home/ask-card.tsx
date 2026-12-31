@@ -7,7 +7,6 @@ import type { Action, AgentEvent, ToolName } from '@/lib/ai/agent'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { StartRescue } from '@/components/inbox/start-rescue'
-import { provider } from '@/lib/ai/providers'
 import { cn } from '@/lib/utils'
 
 const SUGGESTIONS = ['Can I afford $300 this week?', 'What are my subscriptions?', 'Where does most of my money go?']
@@ -29,18 +28,15 @@ type Turn = { question: string; steps: Shown[]; answer: string | null; note?: st
  * checked answer and any action it suggests. The agent reads; only the person changes things.
  */
 export function AskCard({
-  providerId,
   model,
   transactions,
   className,
 }: {
-  providerId: string
   model: string
   transactions: TransactionRecord[]
   forecast?: number[]
   className?: string
 }) {
-  const info = provider(providerId)
   const [turns, setTurns] = useState<Turn[]>([])
   const [question, setQuestion] = useState('')
   const busy = turns.at(-1)?.answer === null && !turns.at(-1)?.error
@@ -89,7 +85,7 @@ export function AskCard({
           <span aria-hidden className="agent-orb" data-busy={busy || undefined} />
           Ask MintSage
         </h2>
-        <span className="lbl">{model ? `Agent · ${model}${info.needsKey ? '' : ' on this computer'}` : 'No AI model'}</span>
+        <span className="lbl">{model ? `Agent · ${model}` : 'No AI model'}</span>
       </div>
 
       {!canAsk && (

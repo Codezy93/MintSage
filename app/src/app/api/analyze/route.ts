@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { verifiedUser } from '@/lib/local/session'
-import { generate } from '@/lib/local/service'
+import { verifiedUser } from '@/lib/server/session'
+import { generate } from '@/lib/server/service'
 import { runEDA } from '@/lib/transactions/analysis'
 import { analysisRequest } from '@/lib/transactions/contracts'
 import { answerPlanning, planningIntent } from '@/lib/planning/questions'

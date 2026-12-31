@@ -1,4 +1,4 @@
-import { verifiedUser } from '@/lib/local/session'
+import { verifiedUser } from '@/lib/server/session'
 import { inboxRequest } from '@/lib/inbox/server'
 
 async function forward(request: Request) {

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { CheckboxField, Field } from '@/components/ui/field'
+import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
 import { post } from './api'
 
@@ -24,7 +24,7 @@ export function PlaidKeysForm({ onSaved, note }: { onSaved?: () => void; note?: 
       clientId: data.get('clientId'),
       secret: data.get('secret'),
       environment: data.get('environment'),
-      remember: data.has('remember'),
+      remember: true,
     })
     setBusy(false)
     if (!result.ok) {
@@ -54,7 +54,7 @@ export function PlaidKeysForm({ onSaved, note }: { onSaved?: () => void; note?: 
             <option value="production">Production (real bank)</option>
           </Select>
         </Field>
-        <CheckboxField name="remember" title="Keep these keys on this device" hint="If off, you'll enter them again after MintSage restarts." />
+        <p className="text-sm text-slate">MintSage encrypts saved credentials in the database.</p>
         {note && <p className="lbl m-0">{note}</p>}
         <div className="flex flex-wrap items-center gap-2.5">
           <Button type="submit" variant="primary" aria-busy={busy}>

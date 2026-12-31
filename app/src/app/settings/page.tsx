@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { verifiedUser } from '@/lib/local/session'
-import { bankState, plaidKeysReady, preferences } from '@/lib/local/setup'
-import { accountList, ledgerStats, linkedBank } from '@/lib/local/bank'
+import { verifiedUser } from '@/lib/server/session'
+import { bankState, plaidKeysReady, preferences } from '@/lib/server/setup'
+import { accountList, ledgerStats, linkedBank } from '@/lib/server/bank'
 import { PageBody, PageHero } from '@/components/app/page-hero'
 import { AiServiceForm } from '@/components/settings/ai-service-form'
 import { Card, CardTitle } from '@/components/ui/card'
@@ -43,18 +43,17 @@ export default async function Settings() {
         />
         <Card aria-labelledby="ai-h" className="flex flex-col gap-5 p-7">
           <div>
-            <CardTitle id="ai-h">AI service</CardTitle>
+            <CardTitle id="ai-h">Google Gemini</CardTitle>
             <p className="mt-2 mb-0 text-base text-slate">Answers questions and runs checks.</p>
           </div>
-          <AiServiceForm mode="settings" initialProvider={prefs.provider} initialModel={prefs.model} />
+          <AiServiceForm mode="settings" initialModel={prefs.model} />
           <details className="disclosure border-t border-hairline pt-1.5">
-            <summary>What does an online AI service see?</summary>
+            <summary>What does Google Gemini see?</summary>
             <ul className="m-0 pl-5 text-sm leading-7 text-slate">
               <li>Your question, with card, account and other identifiers removed.</li>
               <li>Spending summaries and your transactions: dates, merchant names, categories and amounts (recent activity and anything your question names).</li>
               <li>For alerts: dated amounts and the type of pattern found.</li>
               <li>Never transaction or account IDs, bank tokens or keys.</li>
-              <li>Ollama runs inside your Docker stack, so nothing leaves your computer.</li>
             </ul>
           </details>
         </Card>

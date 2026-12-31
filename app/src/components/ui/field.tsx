@@ -27,27 +27,4 @@ function Field({
   )
 }
 
-/** A checkbox with a bold title and a muted explanation. */
-function CheckboxField({
-  title,
-  hint,
-  className,
-  ...props
-}: Omit<React.ComponentProps<'input'>, 'type' | 'title'> & { title: React.ReactNode; hint?: React.ReactNode }) {
-  return (
-    <label className={cn('flex cursor-pointer items-start gap-2.5 text-sm leading-normal', className)}>
-      <input type="checkbox" className="mt-0.5 size-[18px] shrink-0 accent-mint" {...props} />
-      <span>
-        <b>{title}</b>
-        {hint && (
-          <>
-            <br />
-            <span className="lbl">{hint}</span>
-          </>
-        )}
-      </span>
-    </label>
-  )
-}
-
-export { Field, CheckboxField }
+export { Field }

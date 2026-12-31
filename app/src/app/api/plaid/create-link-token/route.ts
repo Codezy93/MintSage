@@ -6,7 +6,7 @@ import {
     Products,
 } from 'plaid';
 import { getPlaidClient } from '@/lib/plaid/config';
-import { verifiedUser } from '@/lib/local/session';
+import { verifiedUser } from '@/lib/server/session';
 
 function parseProducts(): Products[] {
     const fromEnv = process.env.PLAID_PRODUCTS;

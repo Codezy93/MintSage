@@ -69,7 +69,7 @@ def _(ET, PYTHON, ROOT, subprocess, tempfile):
             report = f"{tmp}/junit.xml"
             proc = subprocess.run(
                 [PYTHON, "-m", "pytest", "-q", "-p", "no:warnings", f"--junitxml={report}",
-                 "forecasting/tests", "agent_service/tests", "evaluation/tests"],
+                 "backend/forecasting/tests", "backend/agent_service/tests", "evaluation/tests"],
                 cwd=ROOT, capture_output=True, text=True,
             )
             rows = []
@@ -114,8 +114,8 @@ def _(ROOT, json, shutil, subprocess, tempfile):
 def _(PYTHON, ROOT, shutil, subprocess):
     def run_static():
         checks = [
-            ("ruff", [PYTHON, "-m", "ruff", "check", "forecasting", "agent_service", "deploy", "evaluation"], ROOT),
-            ("mypy", [PYTHON, "-m", "mypy", "forecasting", "agent_service", "deploy", "evaluation"], ROOT),
+            ("ruff", [PYTHON, "-m", "ruff", "check", "backend", "evaluation", "test_suite"], ROOT),
+            ("mypy", [PYTHON, "-m", "mypy", "backend", "evaluation", "test_suite"], ROOT),
         ]
         if shutil.which("npx"):
             checks += [("eslint", ["npx", "eslint", "src", "tests"], ROOT / "app"), ("tsc", ["npx", "tsc", "--noEmit", "-p", "."], ROOT / "app")]

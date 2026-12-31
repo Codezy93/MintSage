@@ -9,7 +9,7 @@
 credentials*.json
 service-account*.json
 .claude/settings.local.json
-# Identity files hold the unlock code, service secret and vault key (they live in a Docker volume)
+# Legacy credentials
 session.env
 
 # Python environments and generated output
@@ -33,3 +33,14 @@ evaluation/finqa/*.json
 
 # marimo notebook session caches
 __marimo__/
+
+!.env.example
+.vercel/
+
+# Terraform state, plans and local inputs
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log

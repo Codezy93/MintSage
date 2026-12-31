@@ -1,15 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
 import { useBankLink } from '@/components/bank/use-bank-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
-import { CheckboxField } from '@/components/ui/field'
 
 export default function ConnectBank({ returnTo }: { returnTo: '/setup' | '/settings' }) {
-  const [remember, setRemember] = useState(true)
-  const link = useBankLink({ remember })
+  const link = useBankLink({ remember: true })
 
   if (link.phase === 'linked')
     return (
@@ -31,13 +28,7 @@ export default function ConnectBank({ returnTo }: { returnTo: '/setup' | '/setti
     <Card className="flex flex-col gap-4 p-7">
       <CardTitle>Choose your bank in Plaid</CardTitle>
       <p className="m-0 text-base leading-relaxed text-slate">Transactions start loading as soon as Plaid&rsquo;s window closes.</p>
-      <CheckboxField
-        checked={remember}
-        disabled={link.busy}
-        onChange={(e) => setRemember(e.target.checked)}
-        title="Remember this bank on this device"
-        hint="If off, you may need to reconnect after MintSage restarts."
-      />
+      <p className="text-sm text-slate">MintSage encrypts saved credentials in the database.</p>
       {link.error && (
         <p role="alert" className="m-0 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
           {link.error}

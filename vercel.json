@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": { "root": "app/", "framework": "nextjs", "buildCommand": "npm run build -- --webpack" },
+    "backend": { "root": "backend/", "entrypoint": "main:app", "runtime": "python3.14",
+      "functions": { "**/*.py": { "maxDuration": 300 } }
+    }
+  },
+  "rewrites": [
+    { "source": "/backend/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "daemons": {
+    "worker": { "root": "backend/", "entrypoint": "Containerfile", "instances": { "iad1": 1 } }
+  },
+  "schedules": {
+    "bank-sync": { "schedule": "*/15 * * * *", "path": "/api/internal/sync", "requestMethod": "POST" }
+  }
+}

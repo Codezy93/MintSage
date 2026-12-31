@@ -2,10 +2,10 @@
 
 export type Result = { ok: true } | { ok: false; error: string }
 
-/** POST to a local settings endpoint and normalise the outcome. */
+/** POST to an account settings endpoint and normalise the outcome. */
 export async function post(path: 'settings' | 'sync', body: object = {}): Promise<Result> {
   try {
-    const response = await fetch('/api/local/' + path, {
+    const response = await fetch('/api/account/' + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

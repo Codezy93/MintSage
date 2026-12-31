@@ -1,7 +1,7 @@
 """Run the end-to-end test suite against a running MintSage stack.
 
     python -m test_suite                 # read-only checks
-    python -m test_suite --write         # also switch models and start every Inbox review
+    python -m test_suite --write         # also start every Inbox review
     python -m test_suite --only inbox    # one area: stack, setup, ai, data, chat, inbox
     python -m test_suite --json build/test-suite.json
 
@@ -15,21 +15,20 @@ import time
 from dataclasses import asdict
 
 from test_suite.checks import REGISTRY, Context, Result
-from test_suite.client import App, unlock_code
+from test_suite.client import App
 
 COLOURS = {"pass": "\033[32m", "fail": "\033[31m", "skip": "\033[90m"}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m test_suite", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", default="http://127.0.0.1:3000")
-    parser.add_argument("--write", action="store_true", help="run checks that change state (model switch, Inbox reviews)")
+    parser.add_argument("--write", action="store_true", help="run checks that change state (Inbox reviews)")
     parser.add_argument("--only", action="append", help="limit to an area; repeatable")
     parser.add_argument("--review-timeout", type=int, default=300, help="seconds to wait for each Inbox review")
     parser.add_argument("--json", help="write results to this file")
     args = parser.parse_args()
 
-    ctx = Context(app=App(args.base), code=unlock_code(), write=args.write, review_timeout=args.review_timeout)
+    ctx = Context(app=App(), write=args.write, review_timeout=args.review_timeout)
     results: list[Result] = []
     colour = sys.stdout.isatty()
     for area, name, fn in REGISTRY:

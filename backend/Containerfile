@@ -1,0 +1,11 @@
+FROM python:3.14-slim
+WORKDIR /srv
+COPY requirements.txt .
+COPY agent_service/requirements.txt agent_service/
+COPY forecasting/requirements.txt forecasting/
+RUN pip install --no-cache-dir -r requirements.txt
+COPY agent_service agent_service
+COPY forecasting forecasting
+COPY database database
+COPY initialize.py .
+CMD ["python", "-u", "initialize.py"]

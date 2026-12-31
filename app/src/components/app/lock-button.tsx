@@ -17,7 +17,7 @@ export function LockButton() {
   async function lock() {
     setState('busy')
     try {
-      const response = await fetch('/api/local/session', { method: 'DELETE' })
+      const response = await fetch('/api/account/session', { method: 'DELETE' })
       if (!response.ok) throw new Error()
       window.location.replace('/login')
     } catch {
@@ -28,11 +28,11 @@ export function LockButton() {
     <span className="flex flex-col items-end">
       <Button variant="ghost" onClick={lock} aria-busy={state === 'busy'}>
         <LockIcon />
-        Lock
+        Sign out
       </Button>
       {state === 'error' && (
         <span role="alert" className="mt-1 text-sm text-lemon">
-          Couldn&rsquo;t lock. Try again.
+          Couldn&rsquo;t sign out. Try again.
         </span>
       )}
     </span>

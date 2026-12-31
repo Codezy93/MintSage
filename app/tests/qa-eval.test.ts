@@ -3,10 +3,9 @@
  *
  * Offline (default, runs in CI): the real guarded pipeline with two model doubles,
  * one faithful and one that invents a figure on every answer, to measure the guardrails.
- * Live: MINTSAGE_QA_LIVE=1 inside the web container sends every question to the
+ * Live: MINTSAGE_QA_LIVE=1 with the production environment sends every question to the
  * selected model through the agent service and reports accuracy without thresholds.
- *   (copy app/tests, app/vitest.config.mts and evaluation/ into the container first; see README)
- *   docker compose exec -e MINTSAGE_QA_LIVE=1 web npx vitest run tests/qa-eval.test.ts
+ *   MINTSAGE_QA_LIVE=1 npx vitest run tests/qa-eval.test.ts
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -49,7 +48,7 @@ function faithful(eda: SpendingAnalysis, invent = false) {
 }
 
 async function evaluate(mode: 'faithful' | 'hallucinating' | 'live') {
-  const generate = mode === 'live' ? (await import('@/lib/local/service')).generate : null
+  const generate = mode === 'live' ? (await import('@/lib/server/service')).generate : null
   const rows: Record<string, unknown>[] = []
   for (const item of items) {
     const eda = runEDA(ledgers.personas[item.persona], [])

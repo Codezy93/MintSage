@@ -14,8 +14,8 @@ vi.mock('@/lib/planning/store', () => ({
   loadPlan: async () => ({ plan: planSchema.parse({}) }),
 }))
 vi.mock('@/lib/planning/provider', () => ({ readContext: fixture.read }))
-vi.mock('@/lib/local/service', () => ({generate: fixture.generate}))
-vi.mock('@/lib/local/database', () => ({database: () => (query: TemplateStringsArray, ...params: unknown[]) => {
+vi.mock('@/lib/server/service', () => ({generate: fixture.generate}))
+vi.mock('@/lib/server/database', () => ({database: () => (query: TemplateStringsArray, ...params: unknown[]) => {
   if (query[0].includes('select')) { fixture.filter(query.join('?'),...params); return [{event_key:evidence.key,evidence}] }
   fixture.update(...params)
 }}))

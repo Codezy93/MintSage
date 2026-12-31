@@ -7,7 +7,6 @@ import { AiServiceForm } from '@/components/settings/ai-service-form'
 import { PlaidKeysForm } from '@/components/settings/plaid-keys-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CheckboxField } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
 type StepId = 'keys' | 'bank' | 'ai'
@@ -80,14 +79,12 @@ export function SetupSteps(props: {
   bankLinked: boolean
   bankConnected: boolean
   bankLine: string | null
-  provider: string
   model: string
 }) {
   const router = useRouter()
   const firstMissing: StepId | null = !props.done.keys ? 'keys' : !props.done.bank ? 'bank' : !props.done.ai ? 'ai' : null
   const [open, setOpen] = useState<StepId | null>(firstMissing)
-  const [remember, setRemember] = useState(true)
-  const link = useBankLink({ remember, onLinked: () => router.refresh() })
+  const link = useBankLink({ remember: true, onLinked: () => router.refresh() })
   const toggle = (id: StepId) => setOpen((current) => (current === id ? null : id))
   const advance = (from: StepId) => {
     const order: StepId[] = ['keys', 'bank', 'ai']
@@ -129,13 +126,7 @@ export function SetupSteps(props: {
         <p className="m-0 text-base leading-relaxed text-slate">
           You sign in inside Plaid&rsquo;s window.
         </p>
-        <CheckboxField
-          checked={remember}
-          disabled={link.busy}
-          onChange={(e) => setRemember(e.target.checked)}
-          title="Remember this bank on this device"
-          hint="If off, you may need to reconnect after MintSage restarts."
-        />
+        <p className="text-sm text-slate">MintSage encrypts saved credentials in the database.</p>
         {link.error && (
           <p role="alert" className="m-0 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
             {link.error}
@@ -159,7 +150,7 @@ export function SetupSteps(props: {
       <Step
         id="ai"
         n={3}
-        title="Choose an AI service"
+        title="Connect Google Gemini"
         sub={props.done.ai ? `${props.model} answered its test` : props.model ? `${props.model} selected. Test it to finish.` : 'Answers questions and runs checks; it must pass a test'}
         done={props.done.ai}
         open={open === 'ai'}
@@ -167,7 +158,6 @@ export function SetupSteps(props: {
       >
         <AiServiceForm
           mode="setup"
-          initialProvider={props.provider}
           initialModel={props.model}
           onSaved={() => setOpen(null)}
         />

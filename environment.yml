@@ -1,5 +1,4 @@
 # Development environment for MintSage: tests, linters, the forecast evaluation and notebooks.
-# Running the app itself uses Docker Compose (see README); this environment is for working on the code.
 #
 #   conda env create -f environment.yml
 #   conda activate mintsage
@@ -11,12 +10,12 @@ channels:
   - conda-forge
   - nodefaults
 dependencies:
-  # Same versions as CI and the Docker images (python:3.14, node:26).
+  # Same versions as CI (python:3.14, node:26).
   - python=3.14.*
   - nodejs=26.*
   - pip
   - pip:
-      # Python packages stay pinned in the requirements files so pip, CI and Docker agree.
+      # Python packages stay pinned in the requirements files so pip and CI agree.
       # This pulls in requirements-dev.txt (service, forecast evaluation with CPU PyTorch,
       # ruff, mypy) plus marimo, altair and pandas for the notebooks.
       - -r notebooks/requirements.txt

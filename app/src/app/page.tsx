@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
-import { verifiedUser } from '@/lib/local/session'
-import { setupStatus } from '@/lib/local/setup'
+import { verifiedUser } from '@/lib/server/session'
+import { setupStatus } from '@/lib/server/setup'
 
 /** Entry: Unlock first, then Setup until Plaid, a bank and AI all work, then Home. */
 export default async function Entry() {

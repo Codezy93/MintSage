@@ -15,6 +15,8 @@ def _():
     ROOT = Path(__file__).resolve().parents[1]
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    if str(ROOT / "backend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "backend"))
 
     import altair as alt
     import marimo as mo
@@ -29,7 +31,7 @@ def _():
     from agent_service.workflow import graph_for
     from forecasting.evaluation import predict, synthetic
 
-    CONFIG = yaml.safe_load((ROOT / "forecasting" / "evaluation.yaml").read_text())
+    CONFIG = yaml.safe_load((ROOT / "backend" / "forecasting" / "evaluation.yaml").read_text())
     return (
         CONFIG,
         InMemorySaver,

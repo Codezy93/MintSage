@@ -11,10 +11,10 @@ const services = vi.hoisted(() => ({
   recordBaseline: vi.fn(),
   records: vi.fn(),
 }))
-vi.mock('@/lib/local/session', () => services)
+vi.mock('@/lib/server/session', () => services)
 vi.mock('@/lib/planning/store', () => services)
 vi.mock('@/lib/planning/investigator', () => ({ investigate: vi.fn() }))
-vi.mock('@/lib/local/database', () => ({ database: vi.fn() }))
+vi.mock('@/lib/server/database', () => ({ database: vi.fn() }))
 const owner = '00000000-0000-4000-8000-000000000001'
 const plan = planSchema.parse({})
 const ctx = {

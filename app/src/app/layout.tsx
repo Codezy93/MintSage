@@ -11,7 +11,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: { default: 'MintSage', template: '%s · MintSage' },
-  description: 'Local personal finance: spending, plans and reviews that stay on your computer.',
+  description: 'Personal spending, financial plans and reviews with Google Gemini.',
 }
 
 export const viewport: Viewport = {

@@ -1,7 +1,7 @@
 import 'server-only'
 import { getPlaidClient } from '@/lib/plaid/config'
-import { database } from '@/lib/local/database'
-import { bankToken } from '@/lib/local/service'
+import { database } from '@/lib/server/database'
+import { bankToken } from '@/lib/server/service'
 import { dayAdd } from './calendar'
 import type { Account, Context, Schedule } from './types'
 

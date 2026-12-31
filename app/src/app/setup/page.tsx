@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { verifiedUser } from '@/lib/local/session'
-import { setupStatus } from '@/lib/local/setup'
-import { accountList, linkedBank } from '@/lib/local/bank'
+import { verifiedUser } from '@/lib/server/session'
+import { setupStatus } from '@/lib/server/setup'
+import { accountList, linkedBank } from '@/lib/server/bank'
 import { PageBody, PageHero } from '@/components/app/page-hero'
 import { Button } from '@/components/ui/button'
 import { SetupSteps } from './setup-steps'
@@ -55,11 +55,10 @@ export default async function Setup() {
           bankLinked={status.bank.linked}
           bankConnected={status.bank.connected}
           bankLine={bankLine || accountList(bank) || null}
-          provider={status.prefs.provider}
           model={status.prefs.model}
         />
         <p className="lbl mt-2.5 mb-0">
-          Keys you don&rsquo;t keep on this device are cleared when the containers restart, and this page opens again. Kept keys are sealed in the database with a key from the identity volume.
+          Saved keys and bank access tokens are encrypted in the database.
         </p>
       </PageBody>
     </div>
