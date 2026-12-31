@@ -1,26 +1,32 @@
 # MintSage demo video script (2:15)
 
-The video opens straight on the main features. Sign-in and setup happen before recording and are not shown.
+Use with [`mintsage-demo-narration.mp3`](mintsage-demo-narration.mp3): a 2:15 narration track timed to this table. Play it while you record the screen, follow the **On screen** column, then replace it with your own voice using the same lines.
 
-**Setup before recording (off camera)**
-- Sign in as the owner. Setup must show 3 of 3: Plaid **Sandbox** bank linked (`user_good` / `pass_good`) and Gemini key tested.
-- Run **Sync now** once so Home has transactions, a forecast and a chart.
-- In Financial plan, confirm at least one payday, two bills, one goal and a cash floor (e.g. $500).
-- Request one **Inbox review** and one **cash rescue** 5 minutes ahead, so finished runs are there to show.
-- Browser at 1920×1080, 110% zoom, notifications off. Start recording on Home. Speak at about 130 words a minute (~290 words total).
+**Before recording (off camera)**
+- Signed in, Setup at 3 of 3, bank synced, so Home has transactions, a chart and a forecast.
+- Plan tab already filled in: balances, bills and paydays, budgets, goals, safety buffer.
+- A finished **Week in review** in Alerts.
+- Browser at 1920×1080, 110% zoom, notifications off. Start on Home.
 
 | Time | On screen | Narration |
 |---|---|---|
-| **0:00–0:12** | **Home**, full page, slow scroll from the top | "This is MintSage, a personal finance co-pilot. It reads my bank transactions, forecasts the next 30 days and uses AI agents to keep my budget on track." |
-| **0:12–0:35** | **Home**: hover over the daily spending chart, then the forecast card | "Home shows the last 60 days of spending and a 30-day forecast. The forecast is a deterministic weekly baseline with an uncertainty band, so I see the likely range, not just one number." |
-| **0:35–0:50** | **Transactions card**: scroll the list, point out categories | "Every transaction is categorized automatically, and the app flags spending that breaks my usual pattern." |
-| **0:50–1:05** | **Ask card**: type "How much did I spend on dining this month?" and show the answer | "I can ask questions in plain English. Gemini answers from my own ledger, and every figure is checked against the actual transactions." |
-| **1:05–1:25** | **Financial plan**: cash calendar, then subscriptions, then the scenario panel (toggle one bill off) | "The planner projects 60 days of cash: paydays, bills, goals and my safety floor. Scenarios let me test changes, like cancelling a subscription, without touching my real settings." |
-| **1:25–1:52** | **Agent inbox**: open a finished cash-rescue run and expand the agent timeline (assess → propose → simulate → critique → verify) | "When cash looks tight, the rescue agent takes over. It assesses the situation, proposes budget changes, simulates them in parallel, critiques its own plan for up to three rounds, and verifies every claim against ledger evidence." |
-| **1:52–2:05** | Click **Approve** on the proposed budget; the status changes | "The agent can't change my budget on its own. It pauses for my approval, and the worker checks that decision again before applying anything." |
-| **2:05–2:15** | Quick pan back to Home, end on the logo | "Forecasts, planning and supervised AI agents, all in one place. That's MintSage." |
+| **0:00–0:12** | Home: start at the top, slow scroll | "This is MintSage, a personal finance co-pilot. It reads my bank transactions, forecasts the next thirty days, and uses a team of AI agents to keep my money on track." |
+| **0:12–0:28** | Home: hover the daily spending chart, then the forecast card | "Home shows my spending over the last sixty days, and a thirty-day forecast. The forecast comes with an uncertainty band, so I see a likely range, not just a single number." |
+| **0:28–0:36** | Click the Ask box and type: How much did I spend on transport in the last month? | "I can also ask questions in plain English. Let me ask: how much did I spend on transport in the last month?" |
+| **0:42–0:52** | The answer appears; hold on it | "Gemini answers from my own data. Every dollar figure has to match my actual numbers, and personal details are removed before anything reaches the model." |
+| **0:52–1:20** | Plan tab: click Balances, Bills and paydays, Budgets, Goals, then Safety buffer and alerts | "In the Plan tab, I've already set everything up. Balances holds my accounts. Bills and paydays lists what's coming in and going out. Budgets sets monthly limits by category, and Goals tracks what I'm saving for. Finally, the safety buffer is the minimum cash I want to keep. When my plan dips below it, MintSage raises an alert." |
+| **1:20–1:32** | Click the Alerts tab; open the Week in review card | "Which brings me to the most important part: Alerts. Here's my week in review, written by a team of agents every Monday." |
+| **1:32–1:58** | Expand: How the agents worked. Point at each step as it is described | "Open How the agents worked, and you can see every step. The Supervisor starts the run and picks the right specialist. The Specialist can only read the data its job allows, here, the past week. The Writer drafts the findings. Then the Verifier checks every figure against the evidence. If anything doesn't match, the draft goes back, and after three failed tries, the run stops rather than guess." |
+| **1:58–2:10** | Expand: How MintSage found this, then Run details | "How MintSage found this shows the proof: the records behind each statement. Run details lists the steps, the data read, the checks, and every decision." |
+| **2:10–2:15** | Back to Home; end on the logo | "Verified answers, explained step by step. That's MintSage." |
 
-**Editing notes**
-- Cut waiting time while runs load; keep each cut under one second.
-- Zoom in (about 150%) on the agent timeline from 1:25 to 1:52; it's the highlight.
-- Add captions; blur any account numbers.
+**Gaps with no narration (on purpose)**
+- **0:36–0:42**: the answer to your transport question is loading. Just wait.
+- Short pauses inside other segments give you time to click.
+
+**How the agents in Alerts work (for accuracy)**
+- **Supervisor** starts the run and routes it to one specialist.
+- **Specialist** may only read the data its role allows. For Week in review, that's the past week.
+- **Writer** drafts statements, each tied to evidence.
+- **Verifier** checks every statement against the evidence. A mismatch sends the draft back; after three rejections the run stops.
+- **Approval** appears only when a run proposes a change, such as a budget. Nothing changes until you choose.
