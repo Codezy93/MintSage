@@ -1,2 +1,12 @@
--r agent_service/requirements.txt
--r forecasting/requirements.txt
+# Flat list: Vercel's Python builder cannot follow "-r" includes.
+# Keep in sync with agent_service/requirements.txt and forecasting/requirements.txt.
+langgraph==1.2.24
+langgraph-checkpoint==4.3.2
+langgraph-checkpoint-postgres==3.2.1
+langchain-core==1.8.4
+psycopg[binary]==3.3.9
+fastapi==0.165.0
+pydantic==2.14.4
+uvicorn==0.54.0
+langsmith==0.16.2
+httpx==0.28.1
